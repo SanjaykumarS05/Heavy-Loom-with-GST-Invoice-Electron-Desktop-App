@@ -6,6 +6,11 @@ const { startServer } = require('../src/server');
 let mainWindow = null;
 let httpServer = null;
 
+const appIconPath =
+  process.platform === 'win32'
+    ? path.join(__dirname, 'icon.ico')
+    : path.join(__dirname, 'icon.png');
+
 function createWindow(appUrl) {
   mainWindow = new BrowserWindow({
     width: 1366,
@@ -13,6 +18,7 @@ function createWindow(appUrl) {
     minWidth: 1024,
     minHeight: 700,
     title: 'GST Billing Application',
+    icon: appIconPath,
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -33,6 +39,7 @@ function createWindow(appUrl) {
       width: 960,
       height: 760,
       parent: mainWindow,
+      icon: appIconPath,
       autoHideMenuBar: true,
       title: 'Print Preview - GST Billing Application',
       webPreferences: {

@@ -12,6 +12,7 @@
   "build": {
     "appId": "com.gstbilling.paavu.desktop",
     "productName": "GST Billing Application",
+    "icon": "electron/icon.ico",
     "directories": {
       "output": "dist"
     },
@@ -23,11 +24,16 @@
       "package.json"
     ],
     "win": {
+      "icon": "electron/icon.ico",
       "target": [
         "nsis",
         "portable"
-      ],
-      "signAndEditExecutable": false
+      ]
+    },
+    "nsis": {
+      "installerIcon": "electron/icon.ico",
+      "uninstallerIcon": "electron/icon.ico",
+      "installerHeaderIcon": "electron/icon.ico"
     },
     "asar": true
   },
