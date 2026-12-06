@@ -193,7 +193,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.querySelectorAll('.delete-worker-btn').forEach(btn => {
         btn.addEventListener('click', async () => {
-            if (!confirm('Are you sure you want to delete this worker? Borrow records associated with this worker will also be deleted.')) return;
+            if (!confirm('Are you sure you want to delete this worker?')) return;
             const id = btn.dataset.id;
             try {
                 const response = await fetch(`/api/workers/${id}`, {
@@ -208,7 +208,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     showToast('Worker profile deleted successfully!', 'success');
                     setTimeout(() => window.location.reload(), 800);
                 } else {
-                    showToast(res.message || 'Error deleting worker profile.', 'error');
+                    const msg = res.message || 'Error deleting worker profile.';
+                    showToast(msg, 'error');
+                    alert(msg);
                 }
             } catch (err) {
                 showToast('Network error while deleting worker.', 'error');

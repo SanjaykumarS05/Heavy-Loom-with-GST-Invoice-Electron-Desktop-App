@@ -170,6 +170,18 @@ function ensureUserSetting(db, user) {
   return setting;
 }
 
+function findBlockingRelations(db, checks) {
+  const blockers = [];
+  for (const { label, sql, params } of checks) {
+    const row = db.get(sql, params);
+    const count = row ? Number(row.cnt || 0) : 0;
+    if (count > 0) {
+      blockers.push(`${label} (${count})`);
+    }
+  }
+  return blockers;
+}
+
 module.exports = {
   NAV_ORDER,
   parseAllowedNavs,
@@ -186,4 +198,5 @@ module.exports = {
   wantsJson,
   buildCsvContent,
   ensureUserSetting,
+  findBlockingRelations,
 };

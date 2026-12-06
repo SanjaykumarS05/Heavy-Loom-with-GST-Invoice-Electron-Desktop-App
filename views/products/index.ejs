@@ -155,7 +155,8 @@ async function deleteProduct(id) {
         const res = await apiFetch(`/api/products/${id}`, { method: 'DELETE' });
         if (res.success) window.location.reload();
     } catch (e) {
-        alert('Failed to delete product: ' + e.message);
+        showToast(e.message, 'error');
+        alert(e.message);
     }
 }
 </script>

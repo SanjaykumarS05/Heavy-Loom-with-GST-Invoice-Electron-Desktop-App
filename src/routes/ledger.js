@@ -8,6 +8,7 @@ const {
   wantsJson,
   buildCsvContent,
   ensureUserSetting,
+  findBlockingRelations,
 } = require('../helpers');
 
 function buildPaginator(items, req, perPage) {
@@ -602,6 +603,31 @@ function createLedgerRouter() {
       req.params.id,
     ]);
     if (!existing) return res.status(404).json({ success: false, message: 'Worker not found' });
+
+    const blockers = findBlockingRelations(db, [
+      {
+        label: 'Stock Register',
+        sql: 'SELECT COUNT(*) AS cnt FROM stock_registers WHERE user_id = ? AND worker_id = ?',
+        params: [req.authUser.id, existing.id],
+      },
+      {
+        label: 'Looms',
+        sql: 'SELECT COUNT(*) AS cnt FROM looms WHERE user_id = ? AND worker_id = ?',
+        params: [req.authUser.id, existing.id],
+      },
+      {
+        label: 'Borrow',
+        sql: 'SELECT COUNT(*) AS cnt FROM borrows WHERE user_id = ? AND worker_id = ?',
+        params: [req.authUser.id, existing.id],
+      },
+    ]);
+    if (blockers.length > 0) {
+      return res.status(409).json({
+        success: false,
+        message: `Cannot delete worker "${existing.name}" because related records exist: ${blockers.join(', ')}. Please delete the related records first before deleting this worker.`,
+      });
+    }
+
     db.run('DELETE FROM workers WHERE id = ?', [existing.id]);
     res.json({ success: true, message: 'Worker deleted successfully!' });
   });

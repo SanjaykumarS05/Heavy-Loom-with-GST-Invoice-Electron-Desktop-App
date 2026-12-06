@@ -7,6 +7,7 @@ const {
   round2,
   wantsJson,
   ensureUserSetting,
+  findBlockingRelations,
 } = require('../helpers');
 
 function createBillingRouter() {
@@ -912,6 +913,26 @@ function createBillingRouter() {
       req.params.id,
     ]);
     if (!existing) return res.status(404).json({ success: false, message: 'Customer not found' });
+
+    const blockers = findBlockingRelations(db, [
+      {
+        label: 'Invoices',
+        sql: 'SELECT COUNT(*) AS cnt FROM invoices WHERE user_id = ? AND customer_id = ?',
+        params: [req.authUser.id, existing.id],
+      },
+      {
+        label: 'Payments',
+        sql: 'SELECT COUNT(*) AS cnt FROM payments WHERE user_id = ? AND customer_id = ?',
+        params: [req.authUser.id, existing.id],
+      },
+    ]);
+    if (blockers.length > 0) {
+      return res.status(409).json({
+        success: false,
+        message: `Cannot delete customer "${existing.name}" because related records exist: ${blockers.join(', ')}. Please delete the related records first before deleting this customer.`,
+      });
+    }
+
     db.run('DELETE FROM customers WHERE id = ?', [existing.id]);
     res.json({ success: true, message: 'Customer deleted successfully.' });
   });
@@ -996,6 +1017,21 @@ function createBillingRouter() {
       req.params.id,
     ]);
     if (!existing) return res.status(404).json({ success: false, message: 'Product not found' });
+
+    const blockers = findBlockingRelations(db, [
+      {
+        label: 'Invoices',
+        sql: 'SELECT COUNT(DISTINCT ii.invoice_id) AS cnt FROM invoice_items ii JOIN invoices i ON i.id = ii.invoice_id WHERE i.user_id = ? AND ii.product_id = ?',
+        params: [req.authUser.id, existing.id],
+      },
+    ]);
+    if (blockers.length > 0) {
+      return res.status(409).json({
+        success: false,
+        message: `Cannot delete product "${existing.name}" because it is used in existing ${blockers.join(', ')}. Please delete the related invoice(s) first before deleting this product.`,
+      });
+    }
+
     db.run('DELETE FROM products WHERE id = ?', [existing.id]);
     res.json({ success: true, message: 'Product deleted successfully.' });
   });
