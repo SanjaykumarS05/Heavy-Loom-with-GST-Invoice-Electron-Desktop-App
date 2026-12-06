@@ -1,4 +1,5 @@
-const { app, BrowserWindow, Menu } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, dialog, shell } = require('electron');
+const fs = require('fs');
 const path = require('path');
 const { initDatabase } = require('../src/db');
 const { startServer } = require('../src/server');
@@ -75,11 +76,48 @@ if (!gotTheLock) {
   });
 
   app.whenReady().then(async () => {
-    const dbPath = path.join(app.getPath('userData'), 'gst_billing.sqlite');
+    const userDataDir = app.getPath('userData');
+    const backupDir = path.join(app.getPath('documents'), 'GST Billing Backups');
+    fs.mkdirSync(backupDir, { recursive: true });
+    process.env.APP_USER_DATA_DIR = userDataDir;
+    process.env.BACKUP_DIR = backupDir;
+
+    ipcMain.handle('backup:select-file', async () => {
+      fs.mkdirSync(backupDir, { recursive: true });
+      const res = await dialog.showOpenDialog(mainWindow, {
+        title: 'Select Database Backup (.sqlite)',
+        defaultPath: backupDir,
+        properties: ['openFile'],
+        filters: [
+          { name: 'SQLite Database', extensions: ['sqlite', 'db'] },
+          { name: 'All Files', extensions: ['*'] },
+        ],
+      });
+      if (res.canceled || !res.filePaths || res.filePaths.length === 0) {
+        return { canceled: true };
+      }
+      const filePath = res.filePaths[0];
+      const buf = fs.readFileSync(filePath);
+      return {
+        canceled: false,
+        filePath,
+        fileName: path.basename(filePath),
+        size: buf.length,
+        base64: buf.toString('base64'),
+      };
+    });
+
+    ipcMain.handle('backup:open-folder', async () => {
+      fs.mkdirSync(backupDir, { recursive: true });
+      const errMsg = await shell.openPath(backupDir);
+      return { success: !errMsg, error: errMsg || null, path: backupDir };
+    });
+
+    const dbPath = path.join(userDataDir, 'gst_billing.sqlite');
     await initDatabase(dbPath);
     const serverInfo = await startServer(0);
     httpServer = serverInfo.server;
-    console.log(`GST Billing Desktop started at ${serverInfo.url} | DB: ${dbPath}`);
+    console.log(`GST Billing Desktop started at ${serverInfo.url} | DB: ${dbPath} | Backups: ${backupDir}`);
     createWindow(serverInfo.url);
 
     app.on('activate', () => {

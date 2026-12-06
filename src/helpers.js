@@ -13,6 +13,7 @@ const NAV_ORDER = [
   ['looms', '/looms'],
   ['workers', '/workers'],
   ['borrows', '/borrows'],
+  ['backup', '/backup'],
   ['settings', '/settings'],
 ];
 
@@ -61,6 +62,7 @@ function getNavKeyForPath(reqPath) {
   if (path.startsWith('looms') || path.startsWith('api/looms')) return 'looms';
   if (path.startsWith('workers') || path.startsWith('api/workers')) return 'workers';
   if (path.startsWith('borrows') || path.startsWith('api/borrows')) return 'borrows';
+  if (path.startsWith('backup') || path.startsWith('api/backup')) return 'backup';
   if (path.startsWith('settings') || path.startsWith('api/settings')) return 'settings';
   return null;
 }

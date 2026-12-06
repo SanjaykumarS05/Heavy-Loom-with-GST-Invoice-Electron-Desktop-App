@@ -12,6 +12,7 @@ const {
 const createAuthRouter = require('./routes/auth');
 const createBillingRouter = require('./routes/billing');
 const createLedgerRouter = require('./routes/ledger');
+const createBackupRouter = require('./routes/backup');
 
 class SqliteSessionStore extends session.Store {
   get(sid, callback) {
@@ -73,6 +74,7 @@ function getNavKeyForRequest(req) {
   if (reqPath.startsWith('looms') || reqPath.startsWith('api/looms')) return 'looms';
   if (reqPath.startsWith('workers') || reqPath.startsWith('api/workers')) return 'workers';
   if (reqPath.startsWith('borrows') || reqPath.startsWith('api/borrows')) return 'borrows';
+  if (reqPath.startsWith('backup') || reqPath.startsWith('api/backup')) return 'backup';
   if (reqPath.startsWith('settings') || reqPath.startsWith('api/settings')) return 'settings';
   return null;
 }
@@ -84,8 +86,8 @@ function createExpressApp() {
   app.set('view engine', 'ejs');
   app.set('views', path.join(rootDir, 'views'));
 
-  app.use(express.json({ limit: '10mb' }));
-  app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+  app.use(express.json({ limit: '100mb' }));
+  app.use(express.urlencoded({ extended: true, limit: '100mb' }));
 
   app.use(
     session({
@@ -155,6 +157,7 @@ function createExpressApp() {
 
   app.use(createBillingRouter());
   app.use(createLedgerRouter());
+  app.use(createBackupRouter());
 
   return app;
 }

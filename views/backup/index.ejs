@@ -1,0 +1,457 @@
+<%- include('../partials/head', { pageTitle: 'Backup & Restore - GST Billing Application' }) %>
+<%- include('../partials/header') %>
+
+<div class="card">
+    <!-- Main Backup & Restore View -->
+    <div id="backupMainView">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 14px;">
+            <div>
+                <h2 class="card-title" style="margin: 0;" data-i18n="nav.backup">Database Backup &amp; Restore</h2>
+                <p style="margin: 4px 0 0; font-size: 0.88rem; color: var(--text-muted);">
+                    Save a copy of your database locally (last <%= maxBackups %> backups) and send it to your office email, or restore an existing backup.
+                </p>
+            </div>
+            <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+                <button id="backupNowBtn" type="button" class="btn primary">
+                    <span class="material-symbols-outlined" style="font-size: 20px;">cloud_upload</span>
+                    <span id="backupBtnLabel">Backup</span>
+                </button>
+                <button id="openRestoreBtn" type="button" class="btn secondary">
+                    <span class="material-symbols-outlined" style="font-size: 20px;">restore</span>
+                    <span>Restore</span>
+                </button>
+            </div>
+        </div>
+
+        <div id="backupStatusBanner" class="hidden" style="margin-bottom: 20px; padding: 14px 18px; border-radius: 10px; font-size: 0.9rem; font-weight: 600;"></div>
+
+        <!-- Local Backup Folder Info -->
+        <div style="background: #f8fafc; border: 1px solid var(--card-border); border-radius: var(--radius-md); padding: 18px 20px; margin-bottom: 24px;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 10px;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <span class="material-symbols-outlined" style="font-size: 26px; color: #6366f1;">folder_copy</span>
+                    <div>
+                        <strong style="font-size: 0.98rem; display: block;">Local Backup Folder (Last <%= maxBackups %> Files)</strong>
+                        <span style="font-size: 0.78rem; color: var(--text-muted);">Protected outside the app folder — only manual deletion removes it</span>
+                    </div>
+                </div>
+                <button id="openFolderBtn" type="button" class="btn secondary" style="padding: 6px 12px; font-size: 0.8rem;">Open Folder</button>
+            </div>
+            <div style="background: #ffffff; border: 1px solid var(--card-border); border-radius: 8px; padding: 10px 12px; font-family: monospace; font-size: 0.82rem; color: #1e293b; word-break: break-all;">
+                <%= backupDir %>
+            </div>
+            <p style="margin: 10px 0 0; font-size: 0.8rem; color: var(--text-muted);">
+                Each Backup creates a new timestamped <code>.sqlite</code> file here. Once more than <%= maxBackups %> backups exist, the oldest file is deleted automatically.
+            </p>
+        </div>
+
+        <!-- Local Backup History Table -->
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <h3 style="font-size: 1.05rem; margin: 0;">Saved Local Backups (<span id="backupCountText"><%= backups.length %></span> / <%= maxBackups %>)</h3>
+        </div>
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Backup File Name</th>
+                        <th>Saved Date &amp; Time</th>
+                        <th>File Size</th>
+                        <th style="text-align: right;">Action</th>
+                    </tr>
+                </thead>
+                <tbody id="backupsTableBody">
+                    <% if (backups.length > 0) { %>
+                        <% backups.forEach(function(b, idx) { %>
+                        <tr>
+                            <td><%= idx + 1 %></td>
+                            <td><code><%= b.name %></code></td>
+                            <td><%= b.createdAt %></td>
+                            <td><%= (b.size / 1024).toFixed(1) %> KB</td>
+                            <td style="text-align: right;">
+                                <button type="button"
+                                    class="btn secondary"
+                                    style="padding: 6px 14px; font-size: 0.82rem;"
+                                    data-filename="<%= b.name %>"
+                                    onclick="restoreLocalBackup(this.dataset.filename)">
+                                    Restore This
+                                </button>
+                            </td>
+                        </tr>
+                        <% }); %>
+                    <% } else { %>
+                        <tr>
+                            <td colspan="5" style="text-align: center; color: var(--text-muted); padding: 28px;">
+                                No local backups saved yet. Click <strong>Backup</strong> to create your first database backup.
+                            </td>
+                        </tr>
+                    <% } %>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Restore Upload View (Opened on clicking Restore) -->
+    <div id="restoreUploadView" class="hidden">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 14px;">
+            <div>
+                <h2 class="card-title" style="margin: 0;">Restore Database (Import .sqlite File)</h2>
+                <p style="margin: 4px 0 0; font-size: 0.88rem; color: var(--text-muted);">
+                    Select your <code>.sqlite</code> backup file from the local backup folder or from your office email download.
+                </p>
+            </div>
+            <button id="backToBackupBtn" type="button" class="btn secondary">
+                <span class="material-symbols-outlined" style="font-size: 18px;">arrow_back</span>
+                <span>Back</span>
+            </button>
+        </div>
+
+        <div id="restoreDropzone" style="border: 2px dashed #cbd5e1; border-radius: 14px; background: #f8fafc; padding: 36px 24px; text-align: center; margin-bottom: 20px;">
+            <span class="material-symbols-outlined" style="font-size: 48px; color: #6366f1; margin-bottom: 10px;">upload_file</span>
+            <h3 style="margin: 0 0 8px; font-size: 1.1rem;">Choose Database Backup File (.sqlite)</h3>
+            <p style="margin: 0 0 18px; font-size: 0.86rem; color: var(--text-muted);">
+                Opens directly in: <code><%= backupDir %></code>
+            </p>
+            <div style="display: flex; justify-content: center; gap: 12px; flex-wrap: wrap;">
+                <button id="browseBackupFileBtn" type="button" class="btn primary">
+                    <span class="material-symbols-outlined" style="font-size: 20px;">folder_open</span>
+                    <span>Select DB File</span>
+                </button>
+            </div>
+            <input id="restoreFileInput" type="file" accept=".sqlite,.db" class="hidden">
+        </div>
+
+        <div id="selectedFilePreview" class="hidden" style="background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 10px; padding: 14px 18px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+            <div style="display: flex; align-items: center; gap: 12px;">
+                <span class="material-symbols-outlined" style="font-size: 28px; color: #4f46e5;">database</span>
+                <div>
+                    <strong id="selectedFileName" style="display: block; font-size: 0.95rem;"></strong>
+                    <span id="selectedFileSize" style="font-size: 0.82rem; color: var(--text-muted);"></span>
+                </div>
+            </div>
+            <button id="clearSelectedFileBtn" type="button" class="btn secondary" style="padding: 6px 12px; font-size: 0.82rem;">Change File</button>
+        </div>
+
+        <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 14px 18px; margin-bottom: 20px; font-size: 0.86rem; color: #92400e;">
+            <strong>Important:</strong> Importing a backup will replace your current application database with the selected <code>.sqlite</code> file and reload the application data immediately.
+        </div>
+
+        <div id="restoreErrorBox" class="hidden" style="margin-bottom: 16px; padding: 12px 16px; border-radius: 8px; background: #fee2e2; color: #b91c1c; font-weight: 600; font-size: 0.88rem;"></div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 12px;">
+            <button id="cancelRestoreBtn" type="button" class="btn secondary">Cancel</button>
+            <button id="confirmRestoreBtn" type="button" class="btn primary" disabled style="opacity: 0.5; cursor: not-allowed;">
+                <span class="material-symbols-outlined" style="font-size: 20px;">check_circle</span>
+                <span id="confirmRestoreLabel">Import &amp; Restore Database</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<%- include('../partials/footer') %>
+<script>
+let selectedUploadPayload = null;
+
+function formatBytesKB(bytes) {
+    return (Number(bytes || 0) / 1024).toFixed(1) + ' KB';
+}
+
+function escapeHtml(str) {
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
+
+function renderBackupsTable(backups) {
+    const tbody = document.getElementById('backupsTableBody');
+    const countEl = document.getElementById('backupCountText');
+    if (countEl) countEl.textContent = backups.length;
+    if (!tbody) return;
+
+    if (!backups || backups.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="5" style="text-align: center; color: var(--text-muted); padding: 28px;">
+                    No local backups saved yet. Click <strong>Backup</strong> to create your first database backup.
+                </td>
+            </tr>`;
+        return;
+    }
+
+    tbody.innerHTML = backups.map((b, idx) => `
+        <tr>
+            <td>${idx + 1}</td>
+            <td><code>${escapeHtml(b.name)}</code></td>
+            <td>${escapeHtml(b.createdAt)}</td>
+            <td>${formatBytesKB(b.size)}</td>
+            <td style="text-align: right;">
+                <button type="button"
+                    class="btn secondary"
+                    style="padding: 6px 14px; font-size: 0.82rem;"
+                    data-filename="${escapeHtml(b.name)}"
+                    onclick="restoreLocalBackup(this.dataset.filename)">
+                    Restore This
+                </button>
+            </td>
+        </tr>
+    `).join('');
+}
+
+function showBanner(msg, type = 'info') {
+    const banner = document.getElementById('backupStatusBanner');
+    if (!banner) return;
+    banner.classList.remove('hidden');
+    if (type === 'success') {
+        banner.style.background = '#dcfce7';
+        banner.style.color = '#166534';
+        banner.style.borderLeft = '4px solid #10b981';
+    } else if (type === 'warning') {
+        banner.style.background = '#fef3c7';
+        banner.style.color = '#92400e';
+        banner.style.borderLeft = '4px solid #f59e0b';
+    } else {
+        banner.style.background = '#fee2e2';
+        banner.style.color = '#b91c1c';
+        banner.style.borderLeft = '4px solid #ef4444';
+    }
+    banner.textContent = msg;
+}
+
+function setSelectedBackupFile(fileName, size, base64) {
+    selectedUploadPayload = { fileName, size, fileBase64: base64 };
+    document.getElementById('selectedFileName').textContent = fileName;
+    document.getElementById('selectedFileSize').textContent = formatBytesKB(size);
+    document.getElementById('selectedFilePreview').classList.remove('hidden');
+    document.getElementById('restoreErrorBox').classList.add('hidden');
+
+    const btn = document.getElementById('confirmRestoreBtn');
+    btn.disabled = false;
+    btn.style.opacity = '1';
+    btn.style.cursor = 'pointer';
+}
+
+function clearSelectedBackupFile() {
+    selectedUploadPayload = null;
+    document.getElementById('selectedFilePreview').classList.add('hidden');
+    document.getElementById('restoreErrorBox').classList.add('hidden');
+    const fileInput = document.getElementById('restoreFileInput');
+    if (fileInput) fileInput.value = '';
+
+    const btn = document.getElementById('confirmRestoreBtn');
+    btn.disabled = true;
+    btn.style.opacity = '0.5';
+    btn.style.cursor = 'not-allowed';
+}
+
+async function openFilePickerInBackupFolder() {
+    if (window.desktopApp && typeof window.desktopApp.selectBackupFile === 'function') {
+        try {
+            const picked = await window.desktopApp.selectBackupFile();
+            if (picked && !picked.canceled && picked.base64) {
+                setSelectedBackupFile(picked.fileName, picked.size, picked.base64);
+            }
+            return;
+        } catch (err) {
+            console.error('Native file picker error:', err);
+        }
+    }
+    const fileInput = document.getElementById('restoreFileInput');
+    if (fileInput) fileInput.click();
+}
+
+function openRestoreUploadView(autoOpenPicker = true) {
+    document.getElementById('backupMainView').classList.add('hidden');
+    document.getElementById('restoreUploadView').classList.remove('hidden');
+    clearSelectedBackupFile();
+    if (autoOpenPicker) {
+        openFilePickerInBackupFolder();
+    }
+}
+
+function closeRestoreUploadView() {
+    document.getElementById('restoreUploadView').classList.add('hidden');
+    document.getElementById('backupMainView').classList.remove('hidden');
+    clearSelectedBackupFile();
+}
+
+function readBrowserFileAsBase64(file) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+            const result = String(reader.result || '');
+            const b64 = result.includes(',') ? result.split(',')[1] : result;
+            resolve(b64);
+        };
+        reader.onerror = () => reject(new Error('Failed to read selected file.'));
+        reader.readAsDataURL(file);
+    });
+}
+
+async function restoreLocalBackup(fileName) {
+    if (!confirm(`Restore database from "${fileName}"? Your current data will be replaced by this backup.`)) {
+        return;
+    }
+    try {
+        const res = await apiFetch('/api/backup/restore', {
+            method: 'POST',
+            body: JSON.stringify({ localFileName: fileName }),
+        });
+        if (res.success) {
+            showToast(res.message || 'Database restored successfully!', 'success');
+            setTimeout(() => {
+                window.location.href = res.redirect || '/';
+            }, 900);
+        }
+    } catch (err) {
+        showBanner('Restore failed: ' + err.message, 'error');
+        showToast('Restore failed: ' + err.message, 'error');
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    const backupBtn = document.getElementById('backupNowBtn');
+    const backupLabel = document.getElementById('backupBtnLabel');
+    const openRestoreBtn = document.getElementById('openRestoreBtn');
+    const backToBackupBtn = document.getElementById('backToBackupBtn');
+    const cancelRestoreBtn = document.getElementById('cancelRestoreBtn');
+    const browseBtn = document.getElementById('browseBackupFileBtn');
+    const clearFileBtn = document.getElementById('clearSelectedFileBtn');
+    const confirmRestoreBtn = document.getElementById('confirmRestoreBtn');
+    const confirmRestoreLabel = document.getElementById('confirmRestoreLabel');
+    const restoreFileInput = document.getElementById('restoreFileInput');
+    const restoreDropzone = document.getElementById('restoreDropzone');
+    const openFolderBtn = document.getElementById('openFolderBtn');
+
+    if (openFolderBtn) {
+        openFolderBtn.addEventListener('click', async () => {
+            if (window.desktopApp && typeof window.desktopApp.openBackupFolder === 'function') {
+                await window.desktopApp.openBackupFolder();
+            } else {
+                showToast('Backup folder: ' + <%- JSON.stringify(backupDir) %>, 'info');
+            }
+        });
+    }
+
+    if (backupBtn) {
+        backupBtn.addEventListener('click', async () => {
+            backupBtn.disabled = true;
+            backupLabel.textContent = 'Backing up...';
+            try {
+                const res = await apiFetch('/api/backup/create', {
+                    method: 'POST',
+                    body: JSON.stringify({}),
+                });
+                if (res.success) {
+                    renderBackupsTable(res.backups || []);
+                    if (res.emailSent) {
+                        showBanner(res.message, 'success');
+                        showToast('Backup saved & emailed to office!', 'success');
+                    } else {
+                        showBanner(res.message, 'warning');
+                        showToast('Local backup saved!', 'info');
+                    }
+                }
+            } catch (err) {
+                showBanner('Backup failed: ' + err.message, 'error');
+                showToast('Backup failed: ' + err.message, 'error');
+            } finally {
+                backupBtn.disabled = false;
+                backupLabel.textContent = 'Backup';
+            }
+        });
+    }
+
+    if (openRestoreBtn) {
+        openRestoreBtn.addEventListener('click', () => openRestoreUploadView(true));
+    }
+    if (backToBackupBtn) {
+        backToBackupBtn.addEventListener('click', closeRestoreUploadView);
+    }
+    if (cancelRestoreBtn) {
+        cancelRestoreBtn.addEventListener('click', closeRestoreUploadView);
+    }
+    if (browseBtn) {
+        browseBtn.addEventListener('click', openFilePickerInBackupFolder);
+    }
+    if (clearFileBtn) {
+        clearFileBtn.addEventListener('click', openFilePickerInBackupFolder);
+    }
+
+    if (restoreFileInput) {
+        restoreFileInput.addEventListener('change', async (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            try {
+                const b64 = await readBrowserFileAsBase64(file);
+                setSelectedBackupFile(file.name, file.size, b64);
+            } catch (err) {
+                const errBox = document.getElementById('restoreErrorBox');
+                errBox.textContent = err.message;
+                errBox.classList.remove('hidden');
+            }
+        });
+    }
+
+    if (restoreDropzone) {
+        restoreDropzone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            restoreDropzone.style.borderColor = '#6366f1';
+            restoreDropzone.style.background = '#eef2ff';
+        });
+        restoreDropzone.addEventListener('dragleave', () => {
+            restoreDropzone.style.borderColor = '#cbd5e1';
+            restoreDropzone.style.background = '#f8fafc';
+        });
+        restoreDropzone.addEventListener('drop', async (e) => {
+            e.preventDefault();
+            restoreDropzone.style.borderColor = '#cbd5e1';
+            restoreDropzone.style.background = '#f8fafc';
+            const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+            if (!file) return;
+            try {
+                const b64 = await readBrowserFileAsBase64(file);
+                setSelectedBackupFile(file.name, file.size, b64);
+            } catch (err) {
+                const errBox = document.getElementById('restoreErrorBox');
+                errBox.textContent = err.message;
+                errBox.classList.remove('hidden');
+            }
+        });
+    }
+
+    if (confirmRestoreBtn) {
+        confirmRestoreBtn.addEventListener('click', async () => {
+            if (!selectedUploadPayload) return;
+            if (!confirm(`Import "${selectedUploadPayload.fileName}" and replace your current database?`)) {
+                return;
+            }
+            confirmRestoreBtn.disabled = true;
+            confirmRestoreLabel.textContent = 'Restoring...';
+            try {
+                const res = await apiFetch('/api/backup/restore', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        fileName: selectedUploadPayload.fileName,
+                        fileBase64: selectedUploadPayload.fileBase64,
+                    }),
+                });
+                if (res.success) {
+                    showToast(res.message || 'Database restored successfully!', 'success');
+                    setTimeout(() => {
+                        window.location.href = res.redirect || '/';
+                    }, 900);
+                }
+            } catch (err) {
+                const errBox = document.getElementById('restoreErrorBox');
+                errBox.textContent = err.message;
+                errBox.classList.remove('hidden');
+                showToast('Restore failed: ' + err.message, 'error');
+                confirmRestoreBtn.disabled = false;
+                confirmRestoreLabel.textContent = 'Import & Restore Database';
+            }
+        });
+    }
+});
+</script>

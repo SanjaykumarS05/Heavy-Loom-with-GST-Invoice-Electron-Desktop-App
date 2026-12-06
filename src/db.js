@@ -193,6 +193,84 @@ function getDbFilePath() {
   return dbFilePath;
 }
 
+function exportDatabaseBytes() {
+  if (!db) throw new Error('Database is not initialized.');
+  persist();
+  return Buffer.from(db.export());
+}
+
+function restoreFromBuffer(buffer) {
+  if (!SQL) throw new Error('SQLite engine is not initialized.');
+  if (!Buffer.isBuffer(buffer) || buffer.length < 100) {
+    throw new Error('Invalid database file: file is empty or too small.');
+  }
+  const magic = buffer.subarray(0, 16).toString('utf8');
+  if (magic !== 'SQLite format 3\0') {
+    throw new Error('Invalid file format: please select a valid .sqlite database file.');
+  }
+
+  let candidateDb = null;
+  try {
+    candidateDb = new SQL.Database(new Uint8Array(buffer));
+    const stmt = candidateDb.prepare("SELECT name FROM sqlite_master WHERE type = 'table'");
+    const tables = new Set();
+    try {
+      while (stmt.step()) {
+        const row = stmt.getAsObject();
+        if (row && row.name) tables.add(row.name);
+      }
+    } finally {
+      stmt.free();
+    }
+
+    if (!tables.has('users') || !tables.has('settings')) {
+      throw new Error('This SQLite file does not contain GST Billing Application data (missing users/settings tables).');
+    }
+
+    const userStmt = candidateDb.prepare('SELECT id, email, name, business_name, active FROM users ORDER BY id ASC');
+    const users = [];
+    try {
+      while (userStmt.step()) {
+        users.push(userStmt.getAsObject());
+      }
+    } finally {
+      userStmt.free();
+    }
+
+    if (users.length === 0) {
+      throw new Error('Selected database backup has no user accounts.');
+    }
+
+    candidateDb.run(SCHEMA_SQL);
+
+    const oldDb = db;
+    db = candidateDb;
+    candidateDb = null;
+    if (oldDb) {
+      try {
+        oldDb.close();
+      } catch (_) {
+        // ignore close errors
+      }
+    }
+
+    inTransaction = false;
+    persist();
+
+    const primaryUser = users.find((u) => Boolean(u.active)) || users[0];
+    return { ok: true, primaryUser };
+  } catch (err) {
+    if (candidateDb) {
+      try {
+        candidateDb.close();
+      } catch (_) {
+        // ignore
+      }
+    }
+    throw err;
+  }
+}
+
 module.exports = {
   initDatabase,
   all,
@@ -202,4 +280,6 @@ module.exports = {
   nowIso,
   getDbFilePath,
   persist,
+  exportDatabaseBytes,
+  restoreFromBuffer,
 };

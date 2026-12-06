@@ -1,6 +1,8 @@
-const { contextBridge } = require('electron');
+const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('desktopApp', {
   isElectron: true,
   platform: process.platform,
+  selectBackupFile: () => ipcRenderer.invoke('backup:select-file'),
+  openBackupFolder: () => ipcRenderer.invoke('backup:open-folder'),
 });

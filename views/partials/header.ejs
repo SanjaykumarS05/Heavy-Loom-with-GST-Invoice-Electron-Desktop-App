@@ -101,6 +101,12 @@
                     <span class="nav-label" data-i18n="nav.borrows">Borrow</span>
                 </a>
                 <% } %>
+                <% if (canNav('backup')) { %>
+                <a href="/backup" class="tab-btn <%= currentNav === 'backup' ? 'active' : '' %>" title="Backup &amp; Restore">
+                    <span class="material-symbols-outlined">backup</span>
+                    <span class="nav-label" data-i18n="nav.backup">Backup</span>
+                </a>
+                <% } %>
                 <% if (canNav('settings')) { %>
                 <a href="/settings" class="tab-btn <%= currentNav === 'settings' ? 'active' : '' %>" title="Settings">
                     <span class="material-symbols-outlined">settings</span>
