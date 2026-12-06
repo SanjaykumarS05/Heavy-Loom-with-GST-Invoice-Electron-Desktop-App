@@ -113,6 +113,24 @@ if (!gotTheLock) {
       return { success: !errMsg, error: errMsg || null, path: backupDir };
     });
 
+    ipcMain.handle('app:restart', () => {
+      if (httpServer) {
+        try {
+          httpServer.close();
+        } catch (_) {
+          // ignore close error
+        }
+        httpServer = null;
+      }
+      app.releaseSingleInstanceLock();
+      if (process.env.PORTABLE_EXECUTABLE_FILE) {
+        app.relaunch({ execPath: process.env.PORTABLE_EXECUTABLE_FILE });
+      } else {
+        app.relaunch();
+      }
+      app.exit(0);
+    });
+
     const dbPath = path.join(userDataDir, 'gst_billing.sqlite');
     await initDatabase(dbPath);
     const serverInfo = await startServer(0);

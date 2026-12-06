@@ -1,6 +1,8 @@
 const express = require('express');
 const crypto = require('crypto');
+const os = require('os');
 const db = require('../db');
+const { sendCompanyMail } = require('../mailer');
 const {
   getFirstAvailableNavUrl,
   verifyPassword,
@@ -34,6 +36,29 @@ function createAuthRouter() {
     };
   }
 
+  async function sendLoginOtpToCompanyMail(user, otp) {
+    const nowStr = new Date().toLocaleString();
+    const deviceName = os.hostname();
+    const businessName = user.business_name || user.name || 'GST Billing Application';
+    const { recipient } = await sendCompanyMail({
+      subject: `GST Billing Application - First-Time Login OTP (${businessName})`,
+      text: [
+        'A user is signing in to GST Billing Application for the first time and requires one-time OTP activation.',
+        '',
+        `Verification OTP: ${otp}`,
+        'Valid for: 10 minutes',
+        '',
+        `Account Email: ${user.email}`,
+        `Business Name: ${businessName}`,
+        `Device Name: ${deviceName}`,
+        `Requested At: ${nowStr}`,
+        '',
+        'Once entered and verified, this installation will be activated and will not ask for OTP again.',
+      ].join('\n'),
+    });
+    return recipient;
+  }
+
   router.get('/login', (req, res) => {
     if (req.authUser) {
       return res.redirect(getFirstAvailableNavUrl(req.authUser));
@@ -41,14 +66,14 @@ function createAuthRouter() {
     res.render('auth/login', {
       require_otp: false,
       otp_email: '',
+      otp_target: '',
       otp_message: '',
-      debug_otp: null,
       error: null,
       oldEmail: '',
     });
   });
 
-  router.post('/api/signup', (req, res) => {
+  router.post('/api/signup', async (req, res) => {
     const business_name = String(req.body.business_name || '').trim();
     const email = String(req.body.email || '').trim().toLowerCase();
     const password = String(req.body.password || '');
@@ -69,33 +94,45 @@ function createAuthRouter() {
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
     const ts = db.nowIso();
 
-    db.run(
+    const inserted = db.run(
       `INSERT INTO users (name, email, business_name, password, role, trial_started_at, plan, trial_days, active, email_otp, otp_expires_at, is_verified, created_at, updated_at)
        VALUES (?, ?, ?, ?, 'admin', ?, 'unlimited', 0, 1, ?, ?, 0, ?, ?)`,
       [business_name, email, business_name, hashPassword(password), ts, otp, expiresAt, ts, ts]
     );
+    const createdUser = db.get('SELECT * FROM users WHERE id = ?', [inserted.lastInsertRowid]);
+
+    let otpTarget = '';
+    try {
+      otpTarget = await sendLoginOtpToCompanyMail(createdUser, otp);
+    } catch (mailErr) {
+      console.error('Signup OTP email failed:', mailErr);
+      return res.status(503).json({
+        success: false,
+        message: 'Failed to send verification OTP to company email. Please check internet connection and SMTP config.',
+      });
+    }
 
     if (wantsJson(req)) {
       return res.json({
         success: true,
         require_otp: true,
         email,
-        message: `Verification code generated: ${otp} (Offline Mode). Valid for 10 minutes.`,
-        debug_otp: otp,
+        otp_target: otpTarget,
+        message: `A 6-digit verification OTP has been sent to ${otpTarget}. Valid for 10 minutes.`,
       });
     }
 
     return res.render('auth/login', {
       require_otp: true,
       otp_email: email,
-      otp_message: `Verification code generated: ${otp}. Valid for 10 minutes.`,
-      debug_otp: otp,
+      otp_target: otpTarget,
+      otp_message: `A 6-digit verification OTP has been sent to ${otpTarget}. Valid for 10 minutes.`,
       error: null,
       oldEmail: email,
     });
   });
 
-  router.post('/api/signin', (req, res) => {
+  router.post('/api/signin', async (req, res) => {
     const email = String(req.body.email || '').trim().toLowerCase();
     const password = String(req.body.password || '');
 
@@ -106,8 +143,8 @@ function createAuthRouter() {
       return res.render('auth/login', {
         require_otp: false,
         otp_email: '',
+        otp_target: '',
         otp_message: '',
-        debug_otp: null,
         error: 'Email and password are required.',
         oldEmail: email,
       });
@@ -121,8 +158,8 @@ function createAuthRouter() {
       return res.render('auth/login', {
         require_otp: false,
         otp_email: '',
+        otp_target: '',
         otp_message: '',
-        debug_otp: null,
         error: 'Invalid email or password.',
         oldEmail: email,
       });
@@ -136,8 +173,8 @@ function createAuthRouter() {
       return res.render('auth/login', {
         require_otp: false,
         otp_email: '',
+        otp_target: '',
         otp_message: '',
-        debug_otp: null,
         error: msg,
         oldEmail: email,
       });
@@ -153,21 +190,42 @@ function createAuthRouter() {
         user.id,
       ]);
 
+      let otpTarget = '';
+      try {
+        otpTarget = await sendLoginOtpToCompanyMail(user, otp);
+      } catch (mailErr) {
+        console.error('First-login OTP email failed:', mailErr);
+        const failMsg =
+          'Could not send verification OTP to company email. Please check internet connection and SMTP settings.';
+        if (wantsJson(req)) {
+          return res.status(503).json({ success: false, message: failMsg });
+        }
+        return res.render('auth/login', {
+          require_otp: false,
+          otp_email: '',
+          otp_target: '',
+          otp_message: '',
+          error: failMsg,
+          oldEmail: email,
+        });
+      }
+
+      const otpMsg = `First-time login verification required. A 6-digit OTP has been sent to ${otpTarget}.`;
       if (wantsJson(req)) {
-        return res.status(403).json({
+        return res.json({
           success: false,
           require_otp: true,
           email: user.email,
-          debug_otp: otp,
-          message: `Your email is not verified yet. Verification code: ${otp}`,
+          otp_target: otpTarget,
+          message: otpMsg,
         });
       }
 
       return res.render('auth/login', {
         require_otp: true,
         otp_email: user.email,
-        otp_message: `Your email is not verified. Verification code: ${otp}`,
-        debug_otp: otp,
+        otp_target: otpTarget,
+        otp_message: otpMsg,
         error: null,
         oldEmail: email,
       });
@@ -188,7 +246,7 @@ function createAuthRouter() {
     return res.redirect(redirectUrl);
   });
 
-  router.post('/api/verify-otp', (req, res) => {
+  router.post('/api/verify-otp', async (req, res) => {
     const email = String(req.body.email || '').trim().toLowerCase();
     const otp = String(req.body.otp || '').trim();
     const user = db.get('SELECT * FROM users WHERE email = ?', [email]);
@@ -199,6 +257,7 @@ function createAuthRouter() {
 
     if (user.is_verified) {
       req.session.userId = user.id;
+      await new Promise((resolve, reject) => req.session.save((err) => (err ? reject(err) : resolve())));
       return res.json({
         success: true,
         message: 'Account already verified.',
@@ -225,19 +284,24 @@ function createAuthRouter() {
 
     ensureUserSetting(db, user);
     req.session.userId = user.id;
+    await new Promise((resolve, reject) => req.session.save((err) => (err ? reject(err) : resolve())));
 
     return res.json({
       success: true,
-      message: 'Email verified successfully!',
+      message: 'Verified successfully! You will not be asked for OTP again.',
       redirect: getFirstAvailableNavUrl(user),
     });
   });
 
-  router.post('/api/resend-otp', (req, res) => {
+  router.post('/api/resend-otp', async (req, res) => {
     const email = String(req.body.email || '').trim().toLowerCase();
     const user = db.get('SELECT * FROM users WHERE email = ?', [email]);
     if (!user) {
       return res.status(404).json({ success: false, message: 'User not found.' });
+    }
+
+    if (user.is_verified) {
+      return res.json({ success: true, message: 'Account is already verified.' });
     }
 
     const otp = String(Math.floor(100000 + Math.random() * 900000));
@@ -249,11 +313,20 @@ function createAuthRouter() {
       user.id,
     ]);
 
-    return res.json({
-      success: true,
-      message: `New verification code: ${otp} (Valid for 10 minutes).`,
-      debug_otp: otp,
-    });
+    try {
+      const otpTarget = await sendLoginOtpToCompanyMail(user, otp);
+      return res.json({
+        success: true,
+        otp_target: otpTarget,
+        message: `A new 6-digit verification OTP has been sent to ${otpTarget} (Valid for 10 minutes).`,
+      });
+    } catch (mailErr) {
+      console.error('Resend OTP email failed:', mailErr);
+      return res.status(503).json({
+        success: false,
+        message: 'Could not send verification OTP to company email. Please check internet connection.',
+      });
+    }
   });
 
   router.post('/api/forgot-password', (req, res) => {

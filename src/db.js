@@ -120,8 +120,8 @@ function seedDefaultData() {
   transaction(() => {
     const adminRes = run(
       `INSERT INTO users (name, email, business_name, role, trial_started_at, plan, trial_days, active, is_verified, email_verified_at, password, created_at, updated_at)
-       VALUES (?, ?, ?, 'admin', ?, 'unlimited', 0, 1, 1, ?, ?, ?, ?)`,
-      ['Administrator', 'admin@example.com', 'GST Billing Application', ts, ts, passwordHash, ts, ts]
+       VALUES (?, ?, ?, 'admin', ?, 'unlimited', 0, 1, 0, NULL, ?, ?, ?)`,
+      ['Administrator', 'admin@example.com', 'GST Billing Application', ts, passwordHash, ts, ts]
     );
     const adminId = adminRes.lastInsertRowid;
 

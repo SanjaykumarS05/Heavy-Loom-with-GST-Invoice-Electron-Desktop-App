@@ -67,17 +67,18 @@
                         </button>
                     </div>
                 </label>
-                <button class="btn primary" type="submit" style="width: 100%; margin-top: 6px; padding: 13px;">Sign In</button>
+                <button id="signInSubmitBtn" class="btn primary" type="submit" style="width: 100%; margin-top: 6px; padding: 13px;">Sign In</button>
             </form>
 
             <!-- OTP Verification Form -->
             <form id="otpForm" class="stack <%= require_otp ? '' : 'hidden' %>">
+                <input type="hidden" id="otpAccountEmail" value="<%= otp_email || '' %>">
                 <div style="text-align: center; margin-bottom: 8px;">
                     <span class="material-symbols-outlined" style="font-size: 44px; color: #6366f1;">mark_email_unread</span>
-                    <h3 style="margin: 8px 0 4px; font-family: 'Outfit', sans-serif;">Enter Verification Code</h3>
-                    <p style="font-size: 0.88rem; color: var(--text-muted); margin: 0;">We sent a 6-digit OTP code to:</p>
-                    <strong id="otpEmailDisplay" style="color: #6366f1; font-size: 0.95rem;"><%= otp_email || '' %></strong>
-                    <p style="font-size: 0.78rem; color: #f59e0b; margin-top: 4px; font-weight: 600;">⏰ Code valid for 10 minutes</p>
+                    <h3 style="margin: 8px 0 4px; font-family: 'Outfit', sans-serif;">First-Time Login Verification</h3>
+                    <p style="font-size: 0.88rem; color: var(--text-muted); margin: 0;">We sent a 6-digit OTP code to the company mail:</p>
+                    <strong id="otpTargetDisplay" style="color: #6366f1; font-size: 0.95rem;"><%= (typeof otp_target !== 'undefined' && otp_target) ? otp_target : 'Company Email' %></strong>
+                    <p style="font-size: 0.78rem; color: #f59e0b; margin-top: 4px; font-weight: 600;">Code valid for 10 minutes (Required once only)</p>
                 </div>
 
                 <label>
@@ -85,7 +86,7 @@
                     <input type="text" id="otpCode" required maxlength="6" inputmode="numeric" placeholder="123456" style="text-align: center; font-size: 1.3rem; letter-spacing: 0.25em; font-weight: 700;">
                 </label>
 
-                <button class="btn primary" type="submit" style="width: 100%; padding: 13px;">Verify &amp; Sign In</button>
+                <button id="verifyOtpBtn" class="btn primary" type="submit" style="width: 100%; padding: 13px;">Verify &amp; Sign In</button>
                 <button id="resendOtpBtn" type="button" class="btn secondary" style="width: 100%;">Resend Code</button>
                 <button id="backToSignInBtn" type="button" class="btn ghost" style="width: 100%;">Back to Sign In</button>
             </form>
@@ -159,10 +160,16 @@
         // Sign In Submission
         signInForm.addEventListener('submit', async (e) => {
             e.preventDefault();
+            const submitBtn = document.getElementById('signInSubmitBtn');
             const payload = {
                 email: document.getElementById('signInEmail').value,
                 password: document.getElementById('signInPassword').value
             };
+
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Signing In...';
+            }
 
             try {
                 const res = await apiFetch('/api/signin', {
@@ -170,18 +177,24 @@
                     body: JSON.stringify(payload)
                 });
 
-                if (res && res.success) {
-                    window.location.href = res.redirect;
-                }
-            } catch (err) {
-                if (err.message && err.message.includes('not verified')) {
-                    document.getElementById('otpEmailDisplay').textContent = payload.email;
+                if (res && res.require_otp) {
+                    document.getElementById('otpAccountEmail').value = res.email || payload.email;
+                    document.getElementById('otpTargetDisplay').textContent = res.otp_target || 'Company Email';
+                    document.getElementById('otpCode').value = '';
                     authHeading.classList.add('hidden');
                     signInForm.classList.add('hidden');
                     otpForm.classList.remove('hidden');
-                    showAlert(err.message, false);
-                } else {
-                    showAlert(err.message || 'Invalid email or password.', false);
+                    showAlert(res.message || 'Verification OTP sent to company email.', true);
+                    document.getElementById('otpCode').focus();
+                } else if (res && res.success) {
+                    window.location.href = res.redirect;
+                }
+            } catch (err) {
+                showAlert(err.message || 'Invalid email or password.', false);
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Sign In';
                 }
             }
         });
@@ -189,10 +202,16 @@
         // OTP Verification Submission
         otpForm.addEventListener('submit', async (e) => {
             e.preventDefault();
+            const verifyBtn = document.getElementById('verifyOtpBtn');
             const payload = {
-                email: document.getElementById('otpEmailDisplay').textContent,
+                email: document.getElementById('otpAccountEmail').value,
                 otp: document.getElementById('otpCode').value
             };
+
+            if (verifyBtn) {
+                verifyBtn.disabled = true;
+                verifyBtn.textContent = 'Verifying...';
+            }
 
             try {
                 const res = await apiFetch('/api/verify-otp', {
@@ -204,26 +223,39 @@
                     showAlert(res.message, true);
                     setTimeout(() => {
                         window.location.href = res.redirect;
-                    }, 1000);
+                    }, 800);
                 }
             } catch (err) {
                 showAlert(err.message, false);
+                if (verifyBtn) {
+                    verifyBtn.disabled = false;
+                    verifyBtn.textContent = 'Verify & Sign In';
+                }
             }
         });
 
         // Resend OTP
         document.getElementById('resendOtpBtn').addEventListener('click', async () => {
-            const email = document.getElementById('otpEmailDisplay').textContent;
+            const resendBtn = document.getElementById('resendOtpBtn');
+            const email = document.getElementById('otpAccountEmail').value;
+            resendBtn.disabled = true;
+            resendBtn.textContent = 'Sending...';
             try {
                 const res = await apiFetch('/api/resend-otp', {
                     method: 'POST',
                     body: JSON.stringify({ email })
                 });
                 if (res.success) {
+                    if (res.otp_target) {
+                        document.getElementById('otpTargetDisplay').textContent = res.otp_target;
+                    }
                     showAlert(res.message, true);
                 }
             } catch (err) {
                 showAlert(err.message, false);
+            } finally {
+                resendBtn.disabled = false;
+                resendBtn.textContent = 'Resend Code';
             }
         });
 

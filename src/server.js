@@ -117,7 +117,7 @@ function createExpressApp() {
   app.use((req, res, next) => {
     const userId = req.session && req.session.userId ? req.session.userId : null;
     const user = userId ? db.get('SELECT * FROM users WHERE id = ?', [userId]) : null;
-    req.authUser = user && user.active ? user : null;
+    req.authUser = user && user.active && user.is_verified ? user : null;
 
     res.locals.authUser = req.authUser;
     res.locals.canNav = (key) => canAccessNav(req.authUser, key);

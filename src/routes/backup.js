@@ -2,10 +2,9 @@ const express = require('express');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const dotenv = require('dotenv');
-const nodemailer = require('nodemailer');
 const db = require('../db');
 const { wantsJson } = require('../helpers');
+const { getSmtpConfig, sendCompanyMail } = require('../mailer');
 
 const MAX_LOCAL_BACKUPS = 10;
 
@@ -70,75 +69,6 @@ function enforceBackupRetention(backupDir, maxKeep = MAX_LOCAL_BACKUPS) {
   };
 }
 
-function loadMergedEnv() {
-  const candidatePaths = [
-    process.env.APP_USER_DATA_DIR ? path.join(process.env.APP_USER_DATA_DIR, '.env') : null,
-    process.execPath ? path.join(path.dirname(process.execPath), '.env') : null,
-    process.resourcesPath ? path.join(process.resourcesPath, '.env') : null,
-    path.resolve(__dirname, '..', '..', '.env'),
-  ].filter(Boolean);
-
-  const merged = {};
-  // Load lowest priority first so highest priority overrides
-  for (const p of candidatePaths.reverse()) {
-    try {
-      if (fs.existsSync(p)) {
-        const parsed = dotenv.parse(fs.readFileSync(p, 'utf8'));
-        Object.assign(merged, parsed);
-      }
-    } catch (err) {
-      console.warn('Could not read .env at', p, err.message);
-    }
-  }
-  return { ...merged, ...process.env };
-}
-
-function isPlaceholder(val) {
-  if (!val) return true;
-  const s = String(val).trim().toLowerCase();
-  return (
-    s === '' ||
-    s === 'your-smtp-email@gmail.com' ||
-    s === 'your-smtp-app-password' ||
-    s === 'office@example.com'
-  );
-}
-
-function getSmtpConfig() {
-  const env = loadMergedEnv();
-  const host = String(env.SMTP_HOST || env.MAIL_HOST || '').trim();
-  const port = Number(env.SMTP_PORT || env.MAIL_PORT || 587) || 587;
-  const secure =
-    String(env.SMTP_SECURE || '').toLowerCase() === 'true' ||
-    String(env.MAIL_ENCRYPTION || '').toLowerCase() === 'ssl' ||
-    port === 465;
-  const user = String(env.SMTP_USER || env.MAIL_USERNAME || '').trim();
-  const pass = String(env.SMTP_PASS || env.MAIL_PASSWORD || '').trim();
-  const fromName = String(env.SMTP_FROM_NAME || env.MAIL_FROM_NAME || 'GST Billing Application').trim();
-  const fromEmail = String(env.SMTP_FROM_EMAIL || env.MAIL_FROM_ADDRESS || user).trim();
-  const officeEmail = String(
-    env.OFFICE_BACKUP_EMAIL || env.BACKUP_OFFICE_EMAIL || env.MAIL_TO_ADDRESS || env.MAIL_TO || ''
-  ).trim();
-
-  const configured =
-    !isPlaceholder(host) &&
-    !isPlaceholder(user) &&
-    !isPlaceholder(pass) &&
-    !isPlaceholder(officeEmail);
-
-  return {
-    configured,
-    host,
-    port,
-    secure,
-    user,
-    pass,
-    fromName,
-    fromEmail,
-    officeEmail,
-  };
-}
-
 function createBackupRouter() {
   const router = express.Router();
 
@@ -200,21 +130,10 @@ function createBackupRouter() {
           'Local backup saved. SMTP / Office Email is not configured in .env yet (update SMTP_HOST, SMTP_USER, SMTP_PASS, and OFFICE_BACKUP_EMAIL).';
       } else {
         try {
-          const transporter = nodemailer.createTransport({
-            host: smtp.host,
-            port: smtp.port,
-            secure: smtp.secure,
-            auth: {
-              user: smtp.user,
-              pass: smtp.pass,
-            },
-          });
-
           const businessName =
             (req.authUser && (req.authUser.business_name || req.authUser.name)) || 'GST Billing Application';
 
-          await transporter.sendMail({
-            from: `"${smtp.fromName}" <${smtp.fromEmail}>`,
+          await sendCompanyMail({
             to: smtp.officeEmail,
             subject: `GST Billing Database Backup - ${businessName} (${now.toLocaleDateString()})`,
             text: [

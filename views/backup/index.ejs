@@ -133,7 +133,7 @@
         </div>
 
         <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 14px 18px; margin-bottom: 20px; font-size: 0.86rem; color: #92400e;">
-            <strong>Important:</strong> Importing a backup will replace your current application database with the selected <code>.sqlite</code> file and reload the application data immediately.
+            <strong>Important:</strong> Importing a backup will replace your current application database with the selected <code>.sqlite</code> file and restart the application with the restored data.
         </div>
 
         <div id="restoreErrorBox" class="hidden" style="margin-bottom: 16px; padding: 12px 16px; border-radius: 8px; background: #fee2e2; color: #b91c1c; font-weight: 600; font-size: 0.88rem;"></div>
@@ -289,8 +289,22 @@ function readBrowserFileAsBase64(file) {
     });
 }
 
+async function completeRestoreRestart(res) {
+    if (window.desktopApp && typeof window.desktopApp.restartApp === 'function') {
+        showToast('Database restored! Restarting application...', 'success');
+        setTimeout(() => {
+            window.desktopApp.restartApp();
+        }, 800);
+    } else {
+        showToast(res.message || 'Database restored successfully!', 'success');
+        setTimeout(() => {
+            window.location.href = res.redirect || '/';
+        }, 900);
+    }
+}
+
 async function restoreLocalBackup(fileName) {
-    if (!confirm(`Restore database from "${fileName}"? Your current data will be replaced by this backup.`)) {
+    if (!confirm(`Restore database from "${fileName}"? Your current data will be replaced and the application will restart.`)) {
         return;
     }
     try {
@@ -299,10 +313,7 @@ async function restoreLocalBackup(fileName) {
             body: JSON.stringify({ localFileName: fileName }),
         });
         if (res.success) {
-            showToast(res.message || 'Database restored successfully!', 'success');
-            setTimeout(() => {
-                window.location.href = res.redirect || '/';
-            }, 900);
+            await completeRestoreRestart(res);
         }
     } catch (err) {
         showBanner('Restore failed: ' + err.message, 'error');
@@ -438,10 +449,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     }),
                 });
                 if (res.success) {
-                    showToast(res.message || 'Database restored successfully!', 'success');
-                    setTimeout(() => {
-                        window.location.href = res.redirect || '/';
-                    }, 900);
+                    confirmRestoreLabel.textContent = 'Restarting...';
+                    await completeRestoreRestart(res);
                 }
             } catch (err) {
                 const errBox = document.getElementById('restoreErrorBox');

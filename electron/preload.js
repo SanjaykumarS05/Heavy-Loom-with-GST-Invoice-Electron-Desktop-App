@@ -5,4 +5,5 @@ contextBridge.exposeInMainWorld('desktopApp', {
   platform: process.platform,
   selectBackupFile: () => ipcRenderer.invoke('backup:select-file'),
   openBackupFolder: () => ipcRenderer.invoke('backup:open-folder'),
+  restartApp: () => ipcRenderer.invoke('app:restart'),
 });
