@@ -100,6 +100,28 @@ function reloadWithToast(message, type = 'success') {
   window.location.reload();
 }
 
+function downloadFilteredExcel(targetPath = null) {
+  const pathUrl = targetPath || window.location.pathname;
+  const params = new URLSearchParams(window.location.search);
+  const filterForm = document.querySelector('form.filter-bar') || document.querySelector('form[method="GET"]');
+  if (filterForm) {
+    filterForm.querySelectorAll('input[name], select[name]').forEach((el) => {
+      if (!el.name) return;
+      const val = String(el.value || '').trim();
+      if (val !== '') {
+        params.set(el.name, val);
+      } else {
+        params.delete(el.name);
+      }
+    });
+  }
+  params.set('export', 'excel');
+  window.location.href = `${pathUrl}?${params.toString()}`;
+  if (typeof showToast === 'function') {
+    showToast('Excel download started!', 'success');
+  }
+}
+
 // Disable browser autofill / autocomplete globally across all forms & inputs
 function disableAutofill() {
   document.querySelectorAll('form').forEach(form => {

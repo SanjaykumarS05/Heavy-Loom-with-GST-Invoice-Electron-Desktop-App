@@ -10,6 +10,9 @@
         <p style="color: var(--text-muted); margin: 4px 0 0 0; font-size: 13px;">Manage weavers and loom worker profiles</p>
     </div>
     <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+        <button type="button" onclick="downloadFilteredExcel('/workers')" class="btn secondary export-icon-btn" title="Download Excel Report">
+            <span class="material-symbols-outlined" style="font-size: 22px; color: #6366f1;">download</span>
+        </button>
         <button id="addWorkerBtn" class="btn primary" style="display: inline-flex; align-items: center; gap: 8px; font-weight: 600;">
             <span class="material-symbols-outlined" style="font-size: 20px;">person_add</span>
             Add Worker

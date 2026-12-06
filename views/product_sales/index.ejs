@@ -2,8 +2,11 @@
 <%- include('../partials/header') %>
 
 <div class="card">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
         <h2 class="card-title" style="margin: 0;" data-i18n="nav.productSales">Product Sales Report</h2>
+        <button type="button" onclick="downloadFilteredExcel('/product-sales')" class="btn secondary export-icon-btn" title="Download Excel Report">
+            <span class="material-symbols-outlined" style="font-size: 22px; color: #6366f1;">download</span>
+        </button>
     </div>
 
     <!-- Filter Bar -->

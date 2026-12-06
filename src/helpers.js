@@ -170,6 +170,14 @@ function ensureUserSetting(db, user) {
   return setting;
 }
 
+function sendCsvDownload(res, prefix, headers, rows, totalsRow = null) {
+  const filename = `${prefix}_${formatTimestampDMYHM()}.csv`;
+  const csv = buildCsvContent(headers, rows, totalsRow);
+  res.setHeader('Content-Type', 'text/csv; charset=UTF-8');
+  res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+  return res.send(csv);
+}
+
 function findBlockingRelations(db, checks) {
   const blockers = [];
   for (const { label, sql, params } of checks) {
@@ -197,6 +205,7 @@ module.exports = {
   hashPassword,
   wantsJson,
   buildCsvContent,
+  sendCsvDownload,
   ensureUserSetting,
   findBlockingRelations,
 };

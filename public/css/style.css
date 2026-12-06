@@ -629,6 +629,24 @@ td {
   white-space: nowrap;
 }
 
+.export-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0 !important;
+  border-radius: 8px;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  cursor: pointer;
+}
+
+.export-icon-btn:hover {
+  background: #f1f5f9 !important;
+}
+
 tr:last-child td {
   border-bottom: none;
 }

@@ -2,10 +2,30 @@
 <%- include('../partials/header') %>
 
 <div class="card">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
         <h2 class="card-title" style="margin: 0;" data-i18n="nav.deliverySheet">Delivery Sheets</h2>
-        <button onclick="showCreateDeliverySheetModal()" class="btn primary">+ Create Delivery Sheet</button>
+        <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+            <button type="button" onclick="downloadFilteredExcel('/delivery-sheets')" class="btn secondary export-icon-btn" title="Download Excel Report">
+                <span class="material-symbols-outlined" style="font-size: 22px; color: #6366f1;">download</span>
+            </button>
+            <button onclick="showCreateDeliverySheetModal()" class="btn primary">+ Create Delivery Sheet</button>
+        </div>
     </div>
+
+    <!-- Filter Bar -->
+    <form method="GET" action="/delivery-sheets" class="filter-bar">
+        <input type="text" name="search" value="<%= (typeof query !== 'undefined' && query.search) ? query.search : '' %>" placeholder="Search Sheet No, Driver, Vehicle..." class="filter-search-input">
+        <div class="filter-date-item">
+            <span>From:</span>
+            <input type="date" name="from_date" value="<%= (typeof query !== 'undefined' && query.from_date) ? query.from_date : '' %>">
+        </div>
+        <div class="filter-date-item">
+            <span>To:</span>
+            <input type="date" name="to_date" value="<%= (typeof query !== 'undefined' && query.to_date) ? query.to_date : '' %>">
+        </div>
+        <button class="btn secondary filter-reset-btn" type="submit" data-i18n="common.search">Search</button>
+        <a href="/delivery-sheets" class="btn secondary filter-reset-btn" style="display: inline-flex; align-items: center;" data-i18n="common.reset">Reset</a>
+    </form>
 
     <div class="table-responsive">
         <table>

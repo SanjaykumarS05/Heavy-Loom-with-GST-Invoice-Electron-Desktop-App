@@ -7,6 +7,7 @@ const {
   numberFormat,
   wantsJson,
   buildCsvContent,
+  sendCsvDownload,
   ensureUserSetting,
   findBlockingRelations,
 } = require('../helpers');
@@ -548,6 +549,10 @@ function createLedgerRouter() {
     }
 
     const workers = db.all(`SELECT * FROM workers WHERE ${where.join(' AND ')} ORDER BY name ASC`, params);
+    if (req.query.export && ['csv', 'excel'].includes(String(req.query.export).toLowerCase())) {
+      const rowsCsv = workers.map((w) => [w.name, w.phone || '-', w.address || '-']);
+      return sendCsvDownload(res, 'Workers', ['Worker Name', 'Phone', 'Address'], rowsCsv);
+    }
     if (wantsJson(req) || req.path === '/api/workers') {
       return res.json({ success: true, workers });
     }

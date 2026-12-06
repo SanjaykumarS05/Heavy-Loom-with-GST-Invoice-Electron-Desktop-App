@@ -6,6 +6,7 @@ const {
   numberFormat,
   round2,
   wantsJson,
+  sendCsvDownload,
   ensureUserSetting,
   findBlockingRelations,
 } = require('../helpers');
@@ -448,6 +449,41 @@ function createBillingRouter() {
     }
 
     const whereSql = where.join(' AND ');
+
+    if (req.query.export && ['csv', 'excel'].includes(String(req.query.export).toLowerCase())) {
+      const allInvoices = db.all(`SELECT * FROM invoices WHERE ${whereSql} ORDER BY id DESC`, params);
+      let sumGrand = 0;
+      let sumPaid = 0;
+      let sumRemaining = 0;
+      const rowsCsv = allInvoices.map((inv) => {
+        const gt = Number(inv.grand_total) || 0;
+        const paid = Number(inv.paid_amount) || 0;
+        const rem = round2(Math.max(0, gt - paid));
+        sumGrand += gt;
+        sumPaid += paid;
+        sumRemaining += rem;
+        return [
+          inv.invoice_number,
+          formatDateDMY(inv.invoice_date),
+          inv.customer_name,
+          inv.customer_phone || '-',
+          inv.customer_gstin || '-',
+          String(inv.supply_type || '').toUpperCase(),
+          numberFormat(gt, 2, ''),
+          numberFormat(paid, 2, ''),
+          numberFormat(rem, 2, ''),
+          String(inv.status || '').toUpperCase(),
+        ];
+      });
+      return sendCsvDownload(
+        res,
+        'Invoices',
+        ['Invoice No', 'Date', 'Customer Name', 'Phone', 'GSTIN', 'Supply Type', 'Grand Total (₹)', 'Paid (₹)', 'Remaining Balance (₹)', 'Status'],
+        rowsCsv,
+        ['TOTAL', '', '', '', '', '', numberFormat(sumGrand, 2, ''), numberFormat(sumPaid, 2, ''), numberFormat(sumRemaining, 2, ''), '']
+      );
+    }
+
     const total = (db.get(`SELECT COUNT(*) AS cnt FROM invoices WHERE ${whereSql}`, params) || {}).cnt || 0;
     const perPage = 15;
     const page = Math.max(1, parseInt(req.query.page, 10) || 1);
@@ -564,6 +600,14 @@ function createBillingRouter() {
       where.push('(sheet_number LIKE ? OR driver_name LIKE ? OR vehicle_number LIKE ?)');
       params.push(s, s, s);
     }
+    if (req.query.from_date && String(req.query.from_date).trim() !== '') {
+      where.push('date(sheet_date) >= date(?)');
+      params.push(req.query.from_date);
+    }
+    if (req.query.to_date && String(req.query.to_date).trim() !== '') {
+      where.push('date(sheet_date) <= date(?)');
+      params.push(req.query.to_date);
+    }
 
     const sheets = db.all(`SELECT * FROM delivery_sheets WHERE ${where.join(' AND ')} ORDER BY id DESC`, params);
     for (const sh of sheets) {
@@ -574,6 +618,24 @@ function createBillingRouter() {
       sh.items = shItems;
     }
 
+    if (req.query.export && ['csv', 'excel'].includes(String(req.query.export).toLowerCase())) {
+      const rowsCsv = sheets.map((sh) => [
+        sh.sheet_number,
+        formatDateDMY(sh.sheet_date),
+        sh.driver_name || '-',
+        sh.vehicle_number || '-',
+        sh.items.length,
+        sh.items.map((it) => (it.invoice ? it.invoice.invoice_number : '')).filter(Boolean).join(', ') || '-',
+        sh.notes || '-',
+      ]);
+      return sendCsvDownload(
+        res,
+        'Delivery_Sheets',
+        ['Sheet No', 'Date', 'Driver Name', 'Vehicle No', 'Invoices Count', 'Invoice Numbers', 'Notes'],
+        rowsCsv
+      );
+    }
+
     if (wantsJson(req)) {
       return res.json({ success: true, sheets });
     }
@@ -581,6 +643,7 @@ function createBillingRouter() {
     res.render('delivery_sheets/index', {
       currentNav: 'delivery-sheets',
       sheets,
+      query: req.query,
       today: todayYMD(),
     });
   });
@@ -680,14 +743,30 @@ function createBillingRouter() {
   // ==================== PAYMENTS ====================
   router.get('/payments', (req, res) => {
     const userId = req.authUser.id;
+    const where = ['p.user_id = ?'];
+    const params = [userId];
+
+    if (req.query.from_date && String(req.query.from_date).trim() !== '') {
+      where.push('date(p.payment_date) >= date(?)');
+      params.push(req.query.from_date);
+    }
+    if (req.query.to_date && String(req.query.to_date).trim() !== '') {
+      where.push('date(p.payment_date) <= date(?)');
+      params.push(req.query.to_date);
+    }
+    if (req.query.payment_mode && req.query.payment_mode !== 'all') {
+      where.push('p.payment_mode = ?');
+      params.push(req.query.payment_mode);
+    }
+
     let payments = db.all(
       `SELECT p.*, c.name AS customer_name_rel, i.invoice_number AS invoice_number_rel
        FROM payments p
        LEFT JOIN customers c ON p.customer_id = c.id
        LEFT JOIN invoices i ON p.invoice_id = i.id
-       WHERE p.user_id = ?
+       WHERE ${where.join(' AND ')}
        ORDER BY p.id DESC`,
-      [userId]
+      params
     );
 
     if (req.query.search && String(req.query.search).trim() !== '') {
@@ -707,6 +786,30 @@ function createBillingRouter() {
       invoice: p.invoice_id ? { id: p.invoice_id, invoice_number: p.invoice_number_rel } : null,
     }));
 
+    if (req.query.export && ['csv', 'excel'].includes(String(req.query.export).toLowerCase())) {
+      let totalAmt = 0;
+      const rowsCsv = payments.map((p) => {
+        const amt = Number(p.amount) || 0;
+        totalAmt += amt;
+        return [
+          p.payment_number || '-',
+          formatDateDMY(p.payment_date),
+          p.customer ? p.customer.name : '-',
+          p.invoice ? p.invoice.invoice_number : '-',
+          String(p.payment_mode || '').toUpperCase(),
+          p.reference_number || '-',
+          numberFormat(amt, 2, ''),
+        ];
+      });
+      return sendCsvDownload(
+        res,
+        'Payments',
+        ['Payment No', 'Date', 'Customer', 'Invoice No', 'Payment Mode', 'Reference / UTR', 'Amount (₹)'],
+        rowsCsv,
+        ['TOTAL', '', '', '', '', '', numberFormat(totalAmt, 2, '')]
+      );
+    }
+
     if (wantsJson(req)) {
       return res.json({ success: true, payments });
     }
@@ -714,6 +817,7 @@ function createBillingRouter() {
     res.render('payments/index', {
       currentNav: 'payments',
       payments,
+      query: req.query,
       today: todayYMD(),
     });
   });
@@ -838,6 +942,29 @@ function createBillingRouter() {
     }
 
     const customers = db.all(`SELECT * FROM customers WHERE ${where.join(' AND ')} ORDER BY name ASC`, params);
+    if (req.query.export && ['csv', 'excel'].includes(String(req.query.export).toLowerCase())) {
+      let totalBal = 0;
+      const rowsCsv = customers.map((c) => {
+        const bal = Number(c.balance) || 0;
+        totalBal += bal;
+        return [
+          c.name,
+          c.phone || '-',
+          c.email || '-',
+          c.gstin || '-',
+          c.address || '-',
+          c.state ? `${c.state_code || ''} - ${c.state}`.replace(/^\s*-\s*/, '') : '-',
+          numberFormat(bal, 2, ''),
+        ];
+      });
+      return sendCsvDownload(
+        res,
+        'Customers',
+        ['Customer Name', 'Phone', 'Email', 'GSTIN', 'Address', 'State', 'Outstanding Balance (₹)'],
+        rowsCsv,
+        ['TOTAL OUTSTANDING', '', '', '', '', '', numberFormat(totalBal, 2, '')]
+      );
+    }
     if (wantsJson(req) || req.path === '/api/customers') {
       return res.json({ success: true, customers });
     }
@@ -951,6 +1078,22 @@ function createBillingRouter() {
     }
 
     const products = db.all(`SELECT * FROM products WHERE ${where.join(' AND ')} ORDER BY name ASC`, params);
+    if (req.query.export && ['csv', 'excel'].includes(String(req.query.export).toLowerCase())) {
+      const rowsCsv = products.map((p) => [
+        p.name,
+        p.hsn_code || '-',
+        p.unit,
+        numberFormat(p.price, 2, ''),
+        p.tax_rate,
+        p.stock,
+      ]);
+      return sendCsvDownload(
+        res,
+        'Products',
+        ['Product Name', 'HSN / SAC', 'Unit', 'Price (₹)', 'GST Rate (%)', 'Stock'],
+        rowsCsv
+      );
+    }
     if (wantsJson(req) || req.path === '/api/products') {
       return res.json({ success: true, products });
     }
@@ -1069,6 +1212,39 @@ function createBillingRouter() {
        ORDER BY total_sales DESC`,
       params
     );
+
+    if (req.query.export && ['csv', 'excel'].includes(String(req.query.export).toLowerCase())) {
+      let sumQty = 0;
+      let sumTaxable = 0;
+      let sumTax = 0;
+      let sumSales = 0;
+      const rowsCsv = sales.map((s) => {
+        const qty = Number(s.total_qty) || 0;
+        const taxable = Number(s.total_taxable) || 0;
+        const tax = Number(s.total_tax) || 0;
+        const total = Number(s.total_sales) || 0;
+        sumQty += qty;
+        sumTaxable += taxable;
+        sumTax += tax;
+        sumSales += total;
+        return [
+          s.product_name,
+          s.unit,
+          `${s.tax_rate}%`,
+          numberFormat(qty, 2, ''),
+          numberFormat(taxable, 2, ''),
+          numberFormat(tax, 2, ''),
+          numberFormat(total, 2, ''),
+        ];
+      });
+      return sendCsvDownload(
+        res,
+        'Product_Sales',
+        ['Product Name', 'Unit', 'GST %', 'Total Qty Sold', 'Taxable Amount (₹)', 'Total GST Tax (₹)', 'Total Sales Value (₹)'],
+        rowsCsv,
+        ['TOTAL', '', '', numberFormat(sumQty, 2, ''), numberFormat(sumTaxable, 2, ''), numberFormat(sumTax, 2, ''), numberFormat(sumSales, 2, '')]
+      );
+    }
 
     if (wantsJson(req)) {
       return res.json({ success: true, sales });
