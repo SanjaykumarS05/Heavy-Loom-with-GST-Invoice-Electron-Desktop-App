@@ -142,7 +142,7 @@ document.addEventListener('DOMContentLoaded', () => {
             });
             if (res.success) {
                 window.open(res.print_url, '_blank');
-                window.location.reload();
+                reloadWithToast('Delivery sheet created successfully!');
             }
         } catch (err) {
             alert('Failed to create delivery sheet: ' + err.message);
@@ -154,7 +154,7 @@ async function deleteSheet(id) {
     if (!confirm('Are you sure you want to delete this delivery sheet?')) return;
     try {
         const res = await apiFetch(`/api/delivery-sheets/${id}`, { method: 'DELETE' });
-        if (res.success) window.location.reload();
+        if (res.success) reloadWithToast('Delivery sheet deleted successfully!');
     } catch (e) {
         alert('Failed to delete sheet: ' + e.message);
     }

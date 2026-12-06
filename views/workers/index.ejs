@@ -198,6 +198,7 @@ document.addEventListener('DOMContentLoaded', () => {
             try {
                 const response = await fetch(`/api/workers/${id}`, {
                     method: 'DELETE',
+                    cache: 'no-store',
                     headers: {
                         'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
                         'Accept': 'application/json'
@@ -205,8 +206,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
                 const res = await response.json();
                 if (res.success) {
-                    showToast('Worker profile deleted successfully!', 'success');
-                    setTimeout(() => window.location.reload(), 800);
+                    reloadWithToast('Worker profile deleted successfully!');
                 } else {
                     const msg = res.message || 'Error deleting worker profile.';
                     showToast(msg, 'error');
@@ -233,6 +233,7 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             const response = await fetch(url, {
                 method: method,
+                cache: 'no-store',
                 headers: {
                     'Content-Type': 'application/json',
                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
@@ -244,8 +245,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const res = await response.json();
             if (res.success) {
                 closeModal();
-                showToast(res.message || 'Worker profile saved successfully!', 'success');
-                setTimeout(() => window.location.reload(), 800);
+                reloadWithToast(res.message || 'Worker profile saved successfully!');
             } else {
                 showToast(res.message || 'Error saving worker profile.', 'error');
             }

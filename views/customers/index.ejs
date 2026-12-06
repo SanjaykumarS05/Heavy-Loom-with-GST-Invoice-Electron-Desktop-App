@@ -118,7 +118,7 @@ function editCustomer(c) {
     document.getElementById('custEmail').value = c.email || '';
     document.getElementById('custGstin').value = c.gstin || '';
     document.getElementById('custAddress').value = c.address || '';
-    if (c.state) document.getElementById('custState').value = c.state;
+    document.getElementById('custState').value = c.state || '';
     showModal('customerModal');
 }
 
@@ -143,7 +143,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const url = id ? `/api/customers/${id}` : '/api/customers';
             const method = id ? 'PUT' : 'POST';
             const res = await apiFetch(url, { method, body: JSON.stringify(payload) });
-            if (res.success) window.location.reload();
+            if (res.success) reloadWithToast('Customer saved successfully!');
         } catch (err) {
             alert('Failed to save customer: ' + err.message);
         }
@@ -154,7 +154,7 @@ async function deleteCustomer(id) {
     if (!confirm('Are you sure you want to delete this customer?')) return;
     try {
         const res = await apiFetch(`/api/customers/${id}`, { method: 'DELETE' });
-        if (res.success) window.location.reload();
+        if (res.success) reloadWithToast('Customer deleted successfully!');
     } catch (e) {
         showToast(e.message, 'error');
         alert(e.message);

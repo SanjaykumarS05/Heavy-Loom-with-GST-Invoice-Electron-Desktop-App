@@ -171,6 +171,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     body: JSON.stringify(payload)
                 });
                 if (res.success) {
+                    const sidebarBizEl = document.querySelector('.sidebar-brand-text span');
+                    if (sidebarBizEl && res.setting && res.setting.profile_name) {
+                        sidebarBizEl.textContent = res.setting.profile_name;
+                    }
                     showToast('Business settings updated successfully!', 'success');
                     saveProfileBtn.disabled = true;
                     saveProfileBtn.style.opacity = '0.5';

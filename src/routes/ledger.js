@@ -846,6 +846,9 @@ function createLedgerRouter() {
     const setting = ensureUserSetting(db, req.authUser);
     const body = req.body || {};
 
+    const ts = db.nowIso();
+    const newProfileName = body.profile_name !== undefined ? String(body.profile_name).trim() : setting.profile_name;
+
     db.run(
       `UPDATE settings SET
         profile_name = ?, profile_email = ?, profile_gstin = ?, profile_phone = ?,
@@ -856,7 +859,7 @@ function createLedgerRouter() {
         updated_at = ?
        WHERE id = ?`,
       [
-        body.profile_name ?? setting.profile_name,
+        newProfileName,
         body.profile_email ?? setting.profile_email,
         body.profile_gstin ?? setting.profile_gstin,
         body.profile_phone ?? setting.profile_phone,
@@ -872,10 +875,18 @@ function createLedgerRouter() {
         body.default_tax_rate !== undefined && body.default_tax_rate !== '' ? parseFloat(body.default_tax_rate) : setting.default_tax_rate,
         body.invoice_prefix ?? setting.invoice_prefix,
         body.invoice_start_value !== undefined && body.invoice_start_value !== '' ? parseInt(body.invoice_start_value, 10) : setting.invoice_start_value,
-        db.nowIso(),
+        ts,
         setting.id,
       ]
     );
+
+    if (newProfileName) {
+      db.run('UPDATE users SET business_name = ?, updated_at = ? WHERE id = ?', [
+        newProfileName,
+        ts,
+        req.authUser.id,
+      ]);
+    }
 
     const updated = db.get('SELECT * FROM settings WHERE id = ?', [setting.id]);
     res.json({ success: true, message: 'Settings saved successfully.', setting: updated });

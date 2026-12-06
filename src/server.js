@@ -83,6 +83,7 @@ function createExpressApp() {
   const app = express();
   const rootDir = path.resolve(__dirname, '..');
 
+  app.set('etag', false);
   app.set('view engine', 'ejs');
   app.set('views', path.join(rootDir, 'views'));
 
@@ -112,6 +113,14 @@ function createExpressApp() {
     '/vendor/fonts/plus-jakarta-sans',
     express.static(path.join(rootDir, 'node_modules/@fontsource/plus-jakarta-sans'))
   );
+
+  // Disable HTTP caching on all dynamic pages and API responses
+  app.use((req, res, next) => {
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+    res.set('Pragma', 'no-cache');
+    res.set('Expires', '0');
+    next();
+  });
 
   // Attach authenticated user & template helpers
   app.use((req, res, next) => {

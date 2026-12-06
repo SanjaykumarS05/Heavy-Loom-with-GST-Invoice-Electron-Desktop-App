@@ -144,7 +144,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const url = id ? `/api/products/${id}` : '/api/products';
             const method = id ? 'PUT' : 'POST';
             const res = await apiFetch(url, { method, body: JSON.stringify(payload) });
-            if (res.success) window.location.reload();
+            if (res.success) reloadWithToast('Product saved successfully!');
         } catch (err) {
             alert('Failed to save product: ' + err.message);
         }
@@ -155,7 +155,7 @@ async function deleteProduct(id) {
     if (!confirm('Are you sure you want to delete this product?')) return;
     try {
         const res = await apiFetch(`/api/products/${id}`, { method: 'DELETE' });
-        if (res.success) window.location.reload();
+        if (res.success) reloadWithToast('Product deleted successfully!');
     } catch (e) {
         showToast(e.message, 'error');
         alert(e.message);

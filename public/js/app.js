@@ -34,7 +34,7 @@ async function apiFetch(url, options = {}) {
   };
 
   const fullUrl = url.startsWith('http') ? url : (window.APP_URL || '') + url;
-  const response = await fetch(fullUrl, { ...options, headers });
+  const response = await fetch(fullUrl, { cache: 'no-store', ...options, headers });
   
   if (response.status === 401) {
     window.location.href = (window.APP_URL || '') + '/login';
@@ -91,6 +91,13 @@ function showToast(message, type = 'success') {
       toast.remove();
     });
   }, 3500);
+}
+
+function reloadWithToast(message, type = 'success') {
+  try {
+    sessionStorage.setItem('gst_pending_toast', JSON.stringify({ message, type }));
+  } catch (_) {}
+  window.location.reload();
 }
 
 // Disable browser autofill / autocomplete globally across all forms & inputs
@@ -244,6 +251,17 @@ function openPDFReport(title, headers, rows, summaryCards = [], docFileName = nu
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+  try {
+    const rawToast = sessionStorage.getItem('gst_pending_toast');
+    if (rawToast) {
+      sessionStorage.removeItem('gst_pending_toast');
+      const parsed = JSON.parse(rawToast);
+      if (parsed && parsed.message) {
+        showToast(parsed.message, parsed.type || 'success');
+      }
+    }
+  } catch (_) {}
+
   disableAutofill();
 
   // Dynamically observe new modal or form additions
@@ -260,6 +278,8 @@ document.addEventListener('DOMContentLoaded', () => {
       opt.textContent = `${st.code} - ${st.name}`;
       select.appendChild(opt);
     });
+    const selectedState = select.getAttribute('data-selected');
+    if (selectedState) select.value = selectedState;
   });
 
   // Logout Confirmation Modal

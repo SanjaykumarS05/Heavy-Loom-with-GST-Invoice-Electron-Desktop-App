@@ -95,7 +95,7 @@ async function deleteInvoice(id) {
     try {
         const res = await apiFetch(`/api/invoices/${id}`, { method: 'DELETE' });
         if (res.success) {
-            window.location.reload();
+            reloadWithToast('Invoice deleted successfully!');
         }
     } catch (e) {
         alert('Failed to delete invoice: ' + e.message);

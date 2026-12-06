@@ -138,7 +138,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 method: 'POST',
                 body: JSON.stringify(payload)
             });
-            if (res.success) window.location.reload();
+            if (res.success) reloadWithToast('Payment recorded successfully!');
         } catch (err) {
             alert('Failed to save payment: ' + err.message);
         }
@@ -149,7 +149,7 @@ async function deletePayment(id) {
     if (!confirm('Are you sure you want to delete this payment record?')) return;
     try {
         const res = await apiFetch(`/api/payments/${id}`, { method: 'DELETE' });
-        if (res.success) window.location.reload();
+        if (res.success) reloadWithToast('Payment deleted successfully!');
     } catch (e) {
         alert('Failed to delete payment: ' + e.message);
     }

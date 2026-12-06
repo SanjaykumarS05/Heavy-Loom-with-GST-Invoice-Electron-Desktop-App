@@ -412,6 +412,7 @@ document.addEventListener('DOMContentLoaded', () => {
             try {
                 const response = await fetch(`/api/borrows/${id}`, {
                     method: 'DELETE',
+                    cache: 'no-store',
                     headers: {
                         'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
                         'Accept': 'application/json'
@@ -419,8 +420,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
                 const res = await response.json();
                 if (res.success) {
-                    showToast('Borrow entry deleted successfully!', 'success');
-                    setTimeout(() => window.location.reload(), 800);
+                    reloadWithToast('Borrow entry deleted successfully!');
                 } else {
                     showToast(res.message || 'Error deleting record.', 'error');
                 }
@@ -447,6 +447,7 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             const response = await fetch(url, {
                 method: method,
+                cache: 'no-store',
                 headers: {
                     'Content-Type': 'application/json',
                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
@@ -458,8 +459,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const res = await response.json();
             if (res.success) {
                 closeModal();
-                showToast(res.message || 'Borrow entry saved successfully!', 'success');
-                setTimeout(() => window.location.reload(), 800);
+                reloadWithToast(res.message || 'Borrow entry saved successfully!');
             } else {
                 showToast(res.message || 'Error saving borrow entry.', 'error');
             }
