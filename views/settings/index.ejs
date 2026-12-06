@@ -1,0 +1,185 @@
+<%- include('../partials/head', { pageTitle: 'Settings - GST Billing Application' }) %>
+<%- include('../partials/header') %>
+
+<div class="card">
+    <h2 class="card-title" data-i18n="nav.settings">Business Profile &amp; Settings</h2>
+
+    <!-- Language Selector Card inside Settings -->
+    <div style="background: #f8fafc; border: 1px solid var(--card-border); border-radius: var(--radius-md); padding: 18px 22px; margin-bottom: 24px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px;">
+        <div style="display: flex; align-items: center; gap: 12px;">
+            <span class="material-symbols-outlined" style="font-size: 28px; color: #6366f1;">translate</span>
+            <div>
+                <strong style="font-size: 1rem; display: block;">Application Language</strong>
+                <span style="font-size: 0.82rem; color: var(--text-muted);">Choose your preferred language for the interface</span>
+            </div>
+        </div>
+        <select id="settingsLanguageSwitcher" style="width: auto; min-width: 160px; font-weight: 700; padding: 10px 14px; border-radius: 8px;">
+            <option value="en">English</option>
+            <option value="hi">हिन्दी</option>
+            <option value="ta">தமிழ்</option>
+        </select>
+    </div>
+
+    <form id="settingsForm" class="stack">
+        <h3 style="font-size: 1.05rem; margin-top: 8px;">Company Information</h3>
+        <div class="grid two">
+            <label>
+                <span>Company / Business Profile Name</span>
+                <input id="profileName" type="text" value="<%= setting.profile_name || '' %>">
+            </label>
+            <label>
+                <span>Business GSTIN</span>
+                <input id="profileGstin" type="text" value="<%= setting.profile_gstin || '' %>" placeholder="33AAAAA0000A1Z5">
+            </label>
+        </div>
+
+        <div class="grid three">
+            <label>
+                <span>Business Phone</span>
+                <input id="profilePhone" type="text" value="<%= setting.profile_phone || '' %>">
+            </label>
+            <label>
+                <span>Business Email</span>
+                <input id="profileEmail" type="email" value="<%= setting.profile_email || '' %>">
+            </label>
+            <label>
+                <span>State</span>
+                <select id="profileState" class="state-select" data-selected="<%= setting.profile_state || '' %>"></select>
+            </label>
+        </div>
+
+        <label>
+            <span>Full Address</span>
+            <textarea id="profileAddress" rows="2"><%= setting.profile_address || '' %></textarea>
+        </label>
+
+        <hr style="border: none; border-top: 1px solid var(--card-border); margin: 12px 0;">
+
+        <h3 style="font-size: 1.05rem;">Bank Account Details</h3>
+        <div class="grid two">
+            <label>
+                <span>Bank Name</span>
+                <input id="profileBankName" type="text" value="<%= setting.profile_bank_name || '' %>" placeholder="State Bank of India">
+            </label>
+            <label>
+                <span>Account Number</span>
+                <input id="profileAccountNo" type="text" value="<%= setting.profile_account_no || '' %>">
+            </label>
+        </div>
+        <div class="grid two">
+            <label>
+                <span>Branch Name</span>
+                <input id="profileBranchName" type="text" value="<%= setting.profile_branch_name || '' %>">
+            </label>
+            <label>
+                <span>IFSC Code</span>
+                <input id="profileIfsc" type="text" value="<%= setting.profile_ifsc || '' %>" placeholder="SBIN0001234">
+            </label>
+        </div>
+
+        <hr style="border: none; border-top: 1px solid var(--card-border); margin: 12px 0;">
+
+        <h3 style="font-size: 1.05rem;">Invoice &amp; Tax Defaults</h3>
+        <div class="grid three">
+            <label>
+                <span>Invoice Prefix</span>
+                <input id="invoicePrefix" type="text" value="<%= setting.invoice_prefix || 'GST' %>">
+            </label>
+            <label>
+                <span>Invoice Start Number</span>
+                <input id="invoiceStartValue" type="number" value="<%= setting.invoice_start_value || 1 %>">
+            </label>
+            <label>
+                <span>Default Tax Rate (%)</span>
+                <input id="defaultTaxRate" type="number" step="0.01" value="<%= setting.default_tax_rate || 12 %>">
+            </label>
+        </div>
+
+        <label>
+            <span>Invoice Declaration</span>
+            <textarea id="profileDeclaration" rows="2"><%= setting.profile_declaration || '' %></textarea>
+        </label>
+        <label>
+            <span>Signatory Title</span>
+            <input id="profileSignatory" type="text" value="<%= setting.profile_signatory || '' %>">
+        </label>
+
+        <div style="display: flex; justify-content: flex-end; margin-top: 16px;">
+            <button id="saveBusinessProfileBtn" class="btn primary" type="submit" disabled style="opacity: 0.5; cursor: not-allowed; transition: all 0.2s ease;">Save Business Profile</button>
+        </div>
+    </form>
+</div>
+
+<%- include('../partials/footer') %>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const langSelect = document.getElementById('settingsLanguageSwitcher');
+    if (langSelect) {
+        langSelect.value = localStorage.getItem('gst_app_lang') || 'en';
+        langSelect.addEventListener('change', (e) => {
+            setLanguage(e.target.value);
+        });
+    }
+
+    const profStateSelect = document.getElementById('profileState');
+    if (profStateSelect) {
+        const selectedState = profStateSelect.getAttribute('data-selected');
+        if (selectedState) profStateSelect.value = selectedState;
+    }
+
+    const settingsForm = document.getElementById('settingsForm');
+    const saveProfileBtn = document.getElementById('saveBusinessProfileBtn');
+
+    if (settingsForm && saveProfileBtn) {
+        const enableSaveBtn = () => {
+            saveProfileBtn.disabled = false;
+            saveProfileBtn.style.opacity = '1';
+            saveProfileBtn.style.cursor = 'pointer';
+        };
+
+        settingsForm.querySelectorAll('input, select, textarea').forEach(field => {
+            field.addEventListener('input', enableSaveBtn);
+            field.addEventListener('change', enableSaveBtn);
+        });
+
+        settingsForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const selectedOpt = profStateSelect ? profStateSelect.options[profStateSelect.selectedIndex] : null;
+
+            const payload = {
+                profile_name: document.getElementById('profileName').value,
+                profile_email: document.getElementById('profileEmail').value,
+                profile_gstin: document.getElementById('profileGstin').value,
+                profile_phone: document.getElementById('profilePhone').value,
+                profile_state: profStateSelect ? profStateSelect.value : '',
+                profile_state_code: selectedOpt ? selectedOpt.getAttribute('data-code') : '',
+                profile_address: document.getElementById('profileAddress').value,
+                profile_bank_name: document.getElementById('profileBankName').value,
+                profile_account_no: document.getElementById('profileAccountNo').value,
+                profile_branch_name: document.getElementById('profileBranchName').value,
+                profile_ifsc: document.getElementById('profileIfsc').value,
+                profile_declaration: document.getElementById('profileDeclaration').value,
+                profile_signatory: document.getElementById('profileSignatory').value,
+                default_tax_rate: document.getElementById('defaultTaxRate').value,
+                invoice_prefix: document.getElementById('invoicePrefix').value,
+                invoice_start_value: document.getElementById('invoiceStartValue').value,
+            };
+
+            try {
+                const res = await apiFetch('/api/settings', {
+                    method: 'POST',
+                    body: JSON.stringify(payload)
+                });
+                if (res.success) {
+                    showToast('Business settings updated successfully!', 'success');
+                    saveProfileBtn.disabled = true;
+                    saveProfileBtn.style.opacity = '0.5';
+                    saveProfileBtn.style.cursor = 'not-allowed';
+                }
+            } catch (err) {
+                showToast('Failed to update settings: ' + err.message, 'error');
+            }
+        });
+    }
+});
+</script>

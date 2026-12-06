@@ -1,0 +1,120 @@
+<body>
+    <div class="app-shell">
+        <!-- Logout Confirm Modal -->
+        <div id="logoutConfirmModal" class="modal-backdrop hidden">
+            <div class="modal-card">
+                <h3 id="logoutConfirmTitle" data-i18n="logout.title">Logout session?</h3>
+                <p style="color: var(--text-muted);" data-i18n="logout.body">Are you sure you want to logout this session?</p>
+                <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px;">
+                    <button id="confirmLogoutNo" class="btn secondary" type="button" data-i18n="common.cancel">Cancel</button>
+                    <button id="confirmLogoutYes" class="btn danger" type="button" data-i18n="nav.logout">Logout</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <aside id="mainSidebar" class="sidebar">
+            <button id="sidebarToggle" type="button" class="sidebar-toggle-btn" title="Toggle Sidebar">
+                <span class="material-symbols-outlined" style="font-size: 20px;">chevron_left</span>
+            </button>
+
+            <div class="sidebar-brand">
+                <div class="sidebar-mark">
+                    <span class="material-symbols-outlined">receipt_long</span>
+                </div>
+                <div class="sidebar-brand-text">
+                    <strong data-i18n="nav.brand">GST Billing</strong>
+                    <span><%= (authUser && authUser.business_name) ? authUser.business_name : 'Workspace' %></span>
+                </div>
+            </div>
+
+            <nav class="page-tabs">
+                <% if (canNav('dashboard')) { %>
+                <a href="/" class="tab-btn <%= currentNav === 'dashboard' ? 'active' : '' %>" title="Dashboard">
+                    <span class="material-symbols-outlined">dashboard</span>
+                    <span class="nav-label" data-i18n="nav.dashboard">Dashboard</span>
+                </a>
+                <% } %>
+                <% if (canNav('billing')) { %>
+                <a href="/billing" class="tab-btn <%= currentNav === 'billing' ? 'active' : '' %>" title="Billing">
+                    <span class="material-symbols-outlined">receipt_long</span>
+                    <span class="nav-label" data-i18n="nav.billing">Billing</span>
+                </a>
+                <% } %>
+                <% if (canNav('invoices')) { %>
+                <a href="/invoices" class="tab-btn <%= currentNav === 'invoices' ? 'active' : '' %>" title="Invoices">
+                    <span class="material-symbols-outlined">description</span>
+                    <span class="nav-label" data-i18n="nav.invoices">Invoices</span>
+                </a>
+                <% } %>
+                <% if (canNav('delivery-sheets')) { %>
+                <a href="/delivery-sheets" class="tab-btn <%= currentNav === 'delivery-sheets' ? 'active' : '' %>" title="Delivery Sheet">
+                    <span class="material-symbols-outlined">local_shipping</span>
+                    <span class="nav-label" data-i18n="nav.deliverySheet">Delivery Sheet</span>
+                </a>
+                <% } %>
+                <% if (canNav('payments')) { %>
+                <a href="/payments" class="tab-btn <%= currentNav === 'payments' ? 'active' : '' %>" title="Payments">
+                    <span class="material-symbols-outlined">payments</span>
+                    <span class="nav-label" data-i18n="nav.payments">Payments</span>
+                </a>
+                <% } %>
+                <% if (canNav('customers')) { %>
+                <a href="/customers" class="tab-btn <%= currentNav === 'customers' ? 'active' : '' %>" title="Customers">
+                    <span class="material-symbols-outlined">groups</span>
+                    <span class="nav-label" data-i18n="nav.customers">Customers</span>
+                </a>
+                <% } %>
+                <% if (canNav('products')) { %>
+                <a href="/products" class="tab-btn <%= currentNav === 'products' ? 'active' : '' %>" title="Products">
+                    <span class="material-symbols-outlined">inventory_2</span>
+                    <span class="nav-label" data-i18n="nav.products">Products</span>
+                </a>
+                <% } %>
+                <% if (canNav('product-sales')) { %>
+                <a href="/product-sales" class="tab-btn <%= currentNav === 'product-sales' ? 'active' : '' %>" title="Product Sales">
+                    <span class="material-symbols-outlined">monitoring</span>
+                    <span class="nav-label" data-i18n="nav.productSales">Product Sales</span>
+                </a>
+                <% } %>
+                <% if (canNav('stock-register')) { %>
+                <a href="/stock-register" class="tab-btn <%= currentNav === 'stock-register' ? 'active' : '' %>" title="Stock Register">
+                    <span class="material-symbols-outlined">swap_vert</span>
+                    <span class="nav-label">Stock Register</span>
+                </a>
+                <% } %>
+                <% if (canNav('looms')) { %>
+                <a href="/looms" class="tab-btn <%= currentNav === 'looms' ? 'active' : '' %>" title="Looms">
+                    <span class="material-symbols-outlined">precision_manufacturing</span>
+                    <span class="nav-label">Looms</span>
+                </a>
+                <% } %>
+                <% if (canNav('workers')) { %>
+                <a href="/workers" class="tab-btn <%= currentNav === 'workers' ? 'active' : '' %>" title="Worker">
+                    <span class="material-symbols-outlined">engineering</span>
+                    <span class="nav-label" data-i18n="nav.workers">Worker</span>
+                </a>
+                <% } %>
+                <% if (canNav('borrows')) { %>
+                <a href="/borrows" class="tab-btn <%= currentNav === 'borrows' ? 'active' : '' %>" title="Borrow">
+                    <span class="material-symbols-outlined">account_balance_wallet</span>
+                    <span class="nav-label" data-i18n="nav.borrows">Borrow</span>
+                </a>
+                <% } %>
+                <% if (canNav('settings')) { %>
+                <a href="/settings" class="tab-btn <%= currentNav === 'settings' ? 'active' : '' %>" title="Settings">
+                    <span class="material-symbols-outlined">settings</span>
+                    <span class="nav-label" data-i18n="nav.settings">Settings</span>
+                </a>
+                <% } %>
+            </nav>
+
+            <button id="logoutBtn" class="tab-btn logout-btn" type="button" title="Logout">
+                <span class="material-symbols-outlined">logout</span>
+                <span class="nav-label" data-i18n="nav.logout">Logout</span>
+            </button>
+        </aside>
+
+        <!-- Main Content -->
+        <div id="mainContentShell" class="content-shell">
+            <main>

@@ -1,0 +1,60 @@
+<%- include('../partials/head', { pageTitle: 'Product Sales Report - GST Billing Application' }) %>
+<%- include('../partials/header') %>
+
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <h2 class="card-title" style="margin: 0;" data-i18n="nav.productSales">Product Sales Report</h2>
+    </div>
+
+    <!-- Filter Bar -->
+    <form method="GET" action="/product-sales" class="filter-bar">
+        <input type="text" name="search" value="<%= query.search || '' %>" placeholder="Search Product Name..." class="filter-search-input">
+        <div class="filter-date-item">
+            <span>From:</span>
+            <input type="date" name="from_date" value="<%= query.from_date || '' %>">
+        </div>
+        <div class="filter-date-item">
+            <span>To:</span>
+            <input type="date" name="to_date" value="<%= query.to_date || '' %>">
+        </div>
+        <button class="btn secondary filter-reset-btn" type="submit" data-i18n="common.search">Filter</button>
+        <a href="/product-sales" class="btn secondary filter-reset-btn" style="display: inline-flex; align-items: center;" data-i18n="common.reset">Reset</a>
+    </form>
+
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>Product Name</th>
+                    <th>Unit</th>
+                    <th>GST %</th>
+                    <th>Total Qty Sold</th>
+                    <th>Taxable Amount (₹)</th>
+                    <th>Total GST Tax (₹)</th>
+                    <th>Total Sales Value (₹)</th>
+                </tr>
+            </thead>
+            <tbody>
+                <% if (sales.length > 0) { %>
+                    <% sales.forEach(function(s) { %>
+                    <tr>
+                        <td><strong><%= s.product_name %></strong></td>
+                        <td><span class="badge secondary"><%= s.unit %></span></td>
+                        <td><%= s.tax_rate %>%</td>
+                        <td><strong><%= numberFormat(s.total_qty, 2) %> <%= s.unit %></strong></td>
+                        <td>₹<%= numberFormat(s.total_taxable, 2) %></td>
+                        <td>₹<%= numberFormat(s.total_tax, 2) %></td>
+                        <td><strong style="color: #6366f1;">₹<%= numberFormat(s.total_sales, 2) %></strong></td>
+                    </tr>
+                    <% }); %>
+                <% } else { %>
+                <tr>
+                    <td colspan="7" style="text-align: center; color: var(--muted); padding: 24px;">No product sales recorded for this period.</td>
+                </tr>
+                <% } %>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<%- include('../partials/footer') %>

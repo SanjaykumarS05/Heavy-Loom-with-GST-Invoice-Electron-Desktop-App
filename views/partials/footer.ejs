@@ -1,0 +1,31 @@
+            </main>
+        </div>
+    </div>
+
+    <script src="/js/i18n.js"></script>
+    <script src="/js/app.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const sidebar = document.getElementById('mainSidebar');
+            const contentShell = document.getElementById('mainContentShell');
+            const toggleBtn = document.getElementById('sidebarToggle');
+
+            const isCollapsed = localStorage.getItem('gst_sidebar_collapsed') === 'true';
+            if (isCollapsed) {
+                sidebar.classList.add('collapsed');
+                contentShell.classList.add('collapsed');
+                document.documentElement.classList.add('sidebar-collapsed-init');
+            }
+
+            if (toggleBtn) {
+                toggleBtn.addEventListener('click', () => {
+                    const collapsed = sidebar.classList.toggle('collapsed');
+                    contentShell.classList.toggle('collapsed', collapsed);
+                    document.documentElement.classList.toggle('sidebar-collapsed-init', collapsed);
+                    localStorage.setItem('gst_sidebar_collapsed', collapsed ? 'true' : 'false');
+                });
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+{
+  "name": "gst-billing-desktop",
+  "version": "1.0.0",
+  "description": "Standalone Offline Desktop Application for GST Billing & Weaving Loom Ledger",
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "build": "electron-builder --win",
+    "build:portable": "electron-builder --win portable"
+  },
+  "build": {
+    "appId": "com.gstbilling.paavu.desktop",
+    "productName": "GST Billing Application",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "electron/**/*",
+      "src/**/*",
+      "views/**/*",
+      "public/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "asar": true
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "chart.js": "^4.4.7",
+    "ejs": "^3.1.10",
+    "express": "^4.21.2",
+    "express-session": "^1.18.1",
+    "material-symbols": "^0.26.0",
+    "@fontsource/outfit": "^5.1.1",
+    "@fontsource/plus-jakarta-sans": "^5.1.0",
+    "sql.js": "^1.12.0"
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
+  }
+}

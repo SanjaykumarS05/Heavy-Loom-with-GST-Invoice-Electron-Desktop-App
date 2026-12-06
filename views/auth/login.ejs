@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="<%= csrfToken %>">
+    <title>GST Billing Application - Sign In / Sign Up</title>
+
+    <link rel="stylesheet" href="/vendor/fonts/outfit/400.css">
+    <link rel="stylesheet" href="/vendor/fonts/outfit/500.css">
+    <link rel="stylesheet" href="/vendor/fonts/outfit/600.css">
+    <link rel="stylesheet" href="/vendor/fonts/outfit/700.css">
+    <link rel="stylesheet" href="/vendor/fonts/outfit/800.css">
+    <link rel="stylesheet" href="/vendor/fonts/plus-jakarta-sans/400.css">
+    <link rel="stylesheet" href="/vendor/fonts/plus-jakarta-sans/500.css">
+    <link rel="stylesheet" href="/vendor/fonts/plus-jakarta-sans/600.css">
+    <link rel="stylesheet" href="/vendor/fonts/plus-jakarta-sans/700.css">
+    <link rel="stylesheet" href="/vendor/fonts/plus-jakarta-sans/800.css">
+    <link rel="stylesheet" href="/vendor/material-symbols/outlined.css">
+    <link rel="stylesheet" href="/css/style.css">
+    <script>window.APP_URL = "";</script>
+</head>
+<body class="auth-wrapper">
+    <div class="auth-container">
+        <div class="auth-hero">
+            <div style="display: flex; gap: 14px; margin-bottom: 24px;">
+                <span class="material-symbols-outlined" style="font-size: 40px; background: rgba(255,255,255,0.2); padding: 10px; border-radius: 12px;">receipt_long</span>
+                <span class="material-symbols-outlined" style="font-size: 40px; background: rgba(255,255,255,0.2); padding: 10px; border-radius: 12px;">insights</span>
+                <span class="material-symbols-outlined" style="font-size: 40px; background: rgba(255,255,255,0.2); padding: 10px; border-radius: 12px;">verified</span>
+            </div>
+            <h1 data-i18n="login.title">GST Billing Application</h1>
+            <p style="opacity: 0.92; line-height: 1.6; font-size: 1.05rem; margin-bottom: 28px;">
+                Invoicing, payments, and GST tax compliance for your business — all in one powerful platform.
+            </p>
+            <ul style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 16px;">
+                <li style="display: flex; align-items: center; gap: 12px; font-weight: 600;">
+                    <span class="material-symbols-outlined" style="color: #6ee7b7;">check_circle</span> GST-ready invoices &amp; delivery sheets
+                </li>
+                <li style="display: flex; align-items: center; gap: 12px; font-weight: 600;">
+                    <span class="material-symbols-outlined" style="color: #6ee7b7;">check_circle</span> Payments, customers and sales in one dashboard
+                </li>
+                <li style="display: flex; align-items: center; gap: 12px; font-weight: 600;">
+                    <span class="material-symbols-outlined" style="color: #6ee7b7;">check_circle</span> 100% Free &amp; Unlimited Full Access
+                </li>
+            </ul>
+        </div>
+
+        <div class="auth-panel">
+            <h2 id="authHeading" class="<%= require_otp ? 'hidden' : '' %>" style="font-size: 1.35rem; font-weight: 800; font-family: 'Outfit', sans-serif; color: #0f172a; margin-top: 0; margin-bottom: 20px;">Sign In to Your Account</h2>
+
+            <!-- Sign In Form -->
+            <form id="signInForm" class="stack <%= require_otp ? 'hidden' : '' %>" action="/api/signin" method="POST">
+                <label>
+                    <span>Email Address</span>
+                    <input type="email" id="signInEmail" name="email" value="<%= oldEmail || '' %>" required placeholder="you@company.com">
+                </label>
+                <label>
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span>Password</span>
+                        <button type="button" id="forgotPassBtn" class="btn ghost" style="padding: 0; font-size: 0.8rem; color: #6366f1; text-decoration: underline;">Forgot Password?</button>
+                    </div>
+                    <div style="position: relative; display: flex; align-items: center;">
+                        <input type="password" id="signInPassword" name="password" required placeholder="Enter your password" style="padding-right: 44px; width: 100%;">
+                        <button type="button" id="togglePasswordBtn" title="Show/Hide Password" style="position: absolute; right: 10px; background: none; border: none; cursor: pointer; color: #64748b; padding: 4px; display: flex; align-items: center; justify-content: center; outline: none;">
+                            <span class="material-symbols-outlined" id="togglePasswordIcon" style="font-size: 20px;">visibility</span>
+                        </button>
+                    </div>
+                </label>
+                <button class="btn primary" type="submit" style="width: 100%; margin-top: 6px; padding: 13px;">Sign In</button>
+            </form>
+
+            <!-- OTP Verification Form -->
+            <form id="otpForm" class="stack <%= require_otp ? '' : 'hidden' %>">
+                <div style="text-align: center; margin-bottom: 8px;">
+                    <span class="material-symbols-outlined" style="font-size: 44px; color: #6366f1;">mark_email_unread</span>
+                    <h3 style="margin: 8px 0 4px; font-family: 'Outfit', sans-serif;">Enter Verification Code</h3>
+                    <p style="font-size: 0.88rem; color: var(--text-muted); margin: 0;">We sent a 6-digit OTP code to:</p>
+                    <strong id="otpEmailDisplay" style="color: #6366f1; font-size: 0.95rem;"><%= otp_email || '' %></strong>
+                    <p style="font-size: 0.78rem; color: #f59e0b; margin-top: 4px; font-weight: 600;">⏰ Code valid for 10 minutes</p>
+                </div>
+
+                <label>
+                    <span>6-Digit Verification Code</span>
+                    <input type="text" id="otpCode" required maxlength="6" inputmode="numeric" placeholder="123456" style="text-align: center; font-size: 1.3rem; letter-spacing: 0.25em; font-weight: 700;">
+                </label>
+
+                <button class="btn primary" type="submit" style="width: 100%; padding: 13px;">Verify &amp; Sign In</button>
+                <button id="resendOtpBtn" type="button" class="btn secondary" style="width: 100%;">Resend Code</button>
+                <button id="backToSignInBtn" type="button" class="btn ghost" style="width: 100%;">Back to Sign In</button>
+            </form>
+
+            <!-- Forgot Password Form -->
+            <form id="forgotPassForm" class="stack hidden">
+                <div style="margin-bottom: 8px;">
+                    <h3 style="margin: 0 0 6px; font-family: 'Outfit', sans-serif;">Reset Your Password</h3>
+                    <p style="font-size: 0.88rem; color: var(--text-muted); margin: 0;">Enter your registered email address and we will generate a password reset link.</p>
+                </div>
+
+                <label>
+                    <span>Email Address</span>
+                    <input type="email" id="forgotEmail" required placeholder="you@example.com">
+                </label>
+
+                <button class="btn primary" type="submit" style="width: 100%; padding: 13px;">Send Reset Link</button>
+                <button id="backFromForgotBtn" type="button" class="btn ghost" style="width: 100%;">Back to Sign In</button>
+            </form>
+
+            <% if (error) { %>
+            <div id="authAlert" style="margin-top: 16px; padding: 12px 16px; border-radius: 8px; font-size: 0.88rem; font-weight: 600; background: #fee2e2; color: #b91c1c; border-left: 4px solid #ef4444;">
+                <%= error %>
+            </div>
+            <% } else { %>
+            <div id="authAlert" class="hidden" style="margin-top: 16px; padding: 12px 16px; border-radius: 8px; font-size: 0.88rem; font-weight: 600;"></div>
+            <% } %>
+        </div>
+    </div>
+
+    <script src="/js/app.js"></script>
+    <script src="/js/i18n.js"></script>
+    <script>
+        const signInForm = document.getElementById('signInForm');
+        const otpForm = document.getElementById('otpForm');
+        const forgotPassForm = document.getElementById('forgotPassForm');
+        const authHeading = document.getElementById('authHeading');
+        const authAlert = document.getElementById('authAlert');
+
+        const togglePasswordBtn = document.getElementById('togglePasswordBtn');
+        const signInPassword = document.getElementById('signInPassword');
+        const togglePasswordIcon = document.getElementById('togglePasswordIcon');
+
+        if (togglePasswordBtn && signInPassword && togglePasswordIcon) {
+            togglePasswordBtn.addEventListener('click', () => {
+                const isPassword = signInPassword.type === 'password';
+                signInPassword.type = isPassword ? 'text' : 'password';
+                togglePasswordIcon.textContent = isPassword ? 'visibility_off' : 'visibility';
+            });
+        }
+
+        function showAlert(msg, isSuccess = false, htmlLink = null) {
+            authAlert.className = '';
+            authAlert.style.background = isSuccess ? '#dcfce7' : '#fee2e2';
+            authAlert.style.color = isSuccess ? '#15803d' : '#b91c1c';
+            authAlert.style.borderLeft = isSuccess ? '4px solid #10b981' : '4px solid #ef4444';
+            authAlert.textContent = msg;
+            if (htmlLink) {
+                const div = document.createElement('div');
+                div.style.marginTop = '8px';
+                const a = document.createElement('a');
+                a.href = htmlLink;
+                a.textContent = 'Open Password Reset Page';
+                a.style.color = '#4f46e5';
+                a.style.textDecoration = 'underline';
+                div.appendChild(a);
+                authAlert.appendChild(div);
+            }
+        }
+
+        // Sign In Submission
+        signInForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const payload = {
+                email: document.getElementById('signInEmail').value,
+                password: document.getElementById('signInPassword').value
+            };
+
+            try {
+                const res = await apiFetch('/api/signin', {
+                    method: 'POST',
+                    body: JSON.stringify(payload)
+                });
+
+                if (res && res.success) {
+                    window.location.href = res.redirect;
+                }
+            } catch (err) {
+                if (err.message && err.message.includes('not verified')) {
+                    document.getElementById('otpEmailDisplay').textContent = payload.email;
+                    authHeading.classList.add('hidden');
+                    signInForm.classList.add('hidden');
+                    otpForm.classList.remove('hidden');
+                    showAlert(err.message, false);
+                } else {
+                    showAlert(err.message || 'Invalid email or password.', false);
+                }
+            }
+        });
+
+        // OTP Verification Submission
+        otpForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const payload = {
+                email: document.getElementById('otpEmailDisplay').textContent,
+                otp: document.getElementById('otpCode').value
+            };
+
+            try {
+                const res = await apiFetch('/api/verify-otp', {
+                    method: 'POST',
+                    body: JSON.stringify(payload)
+                });
+
+                if (res.success) {
+                    showAlert(res.message, true);
+                    setTimeout(() => {
+                        window.location.href = res.redirect;
+                    }, 1000);
+                }
+            } catch (err) {
+                showAlert(err.message, false);
+            }
+        });
+
+        // Resend OTP
+        document.getElementById('resendOtpBtn').addEventListener('click', async () => {
+            const email = document.getElementById('otpEmailDisplay').textContent;
+            try {
+                const res = await apiFetch('/api/resend-otp', {
+                    method: 'POST',
+                    body: JSON.stringify({ email })
+                });
+                if (res.success) {
+                    showAlert(res.message, true);
+                }
+            } catch (err) {
+                showAlert(err.message, false);
+            }
+        });
+
+        // Forgot Password Handlers
+        document.getElementById('forgotPassBtn').addEventListener('click', () => {
+            authHeading.classList.add('hidden');
+            signInForm.classList.add('hidden');
+            otpForm.classList.add('hidden');
+            forgotPassForm.classList.remove('hidden');
+            authAlert.classList.add('hidden');
+        });
+
+        document.getElementById('backFromForgotBtn').addEventListener('click', () => {
+            authHeading.classList.remove('hidden');
+            forgotPassForm.classList.add('hidden');
+            signInForm.classList.remove('hidden');
+            authAlert.classList.add('hidden');
+        });
+
+        document.getElementById('backToSignInBtn').addEventListener('click', () => {
+            authHeading.classList.remove('hidden');
+            otpForm.classList.add('hidden');
+            signInForm.classList.remove('hidden');
+            authAlert.classList.add('hidden');
+        });
+
+        forgotPassForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('forgotEmail').value;
+            try {
+                const res = await apiFetch('/api/forgot-password', {
+                    method: 'POST',
+                    body: JSON.stringify({ email })
+                });
+                if (res.success) {
+                    showAlert(res.message, true, res.reset_url || null);
+                }
+            } catch (err) {
+                showAlert(err.message, false);
+            }
+        });
+    </script>
+</body>
+</html>

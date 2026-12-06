@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="<%= csrfToken %>">
+    <title><%= typeof pageTitle !== 'undefined' ? pageTitle : 'GST Billing Application' %></title>
+
+    <!-- Local Offline Fonts & Icons -->
+    <link rel="stylesheet" href="/vendor/fonts/outfit/400.css">
+    <link rel="stylesheet" href="/vendor/fonts/outfit/500.css">
+    <link rel="stylesheet" href="/vendor/fonts/outfit/600.css">
+    <link rel="stylesheet" href="/vendor/fonts/outfit/700.css">
+    <link rel="stylesheet" href="/vendor/fonts/outfit/800.css">
+    <link rel="stylesheet" href="/vendor/fonts/plus-jakarta-sans/400.css">
+    <link rel="stylesheet" href="/vendor/fonts/plus-jakarta-sans/500.css">
+    <link rel="stylesheet" href="/vendor/fonts/plus-jakarta-sans/600.css">
+    <link rel="stylesheet" href="/vendor/fonts/plus-jakarta-sans/700.css">
+    <link rel="stylesheet" href="/vendor/fonts/plus-jakarta-sans/800.css">
+    <link rel="stylesheet" href="/vendor/material-symbols/outlined.css">
+
+    <link rel="stylesheet" href="/css/style.css">
+    <script>
+        window.APP_URL = "";
+        if (localStorage.getItem('gst_sidebar_collapsed') === 'true') {
+            document.documentElement.classList.add('sidebar-collapsed-init');
+        }
+    </script>
+</head>
