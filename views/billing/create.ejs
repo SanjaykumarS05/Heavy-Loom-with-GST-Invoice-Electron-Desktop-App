@@ -15,18 +15,18 @@
             </label>
             <label>
                 <span data-i18n="billing.customer">Customer Name *</span>
-                <input id="customerName" type="text" required placeholder="Type or select customer name">
+                <input id="customerName" type="text" required>
             </label>
             <label>
                 <span data-i18n="billing.customerGstin">Customer GSTIN</span>
-                <input id="customerGstin" type="text" placeholder="33AAAAA0000A1Z5">
+                <input id="customerGstin" type="text">
             </label>
         </div>
 
         <div class="grid two">
             <label>
                 <span data-i18n="billing.buyerAddress">Buyer Address</span>
-                <textarea id="customerAddress" rows="2" placeholder="Full address"></textarea>
+                <textarea id="customerAddress" rows="2"></textarea>
             </label>
             <label>
                 <span data-i18n="common.state">State</span>
@@ -92,7 +92,7 @@
             <div style="min-width: 0;">
                 <label>
                     <span>Notes / Terms</span>
-                    <textarea id="invoiceNotes" rows="4" placeholder="Terms and conditions or notes..." style="resize: vertical; width: 100%; max-width: 100%; box-sizing: border-box;"></textarea>
+                    <textarea id="invoiceNotes" rows="4" style="resize: vertical; width: 100%; max-width: 100%; box-sizing: border-box;"></textarea>
                 </label>
             </div>
 
@@ -219,10 +219,10 @@ function addItemRow(productData = null) {
         <td>
             <div style="display: flex; gap: 6px; align-items: center;">
                 <select class="product-select" style="flex: 1;">${productOptions}</select>
-                <input type="text" class="item-name hidden" placeholder="Enter Item Name" style="flex: 1;">
+                <input type="text" class="item-name hidden" style="flex: 1;">
             </div>
         </td>
-        <td><input type="text" class="item-hsn" placeholder="HSN/SAC" style="width: 100px;"></td>
+        <td><input type="text" class="item-hsn" style="width: 100px;"></td>
         <td>
             <select class="item-unit">
                 <option value="Kgs">Kgs</option>

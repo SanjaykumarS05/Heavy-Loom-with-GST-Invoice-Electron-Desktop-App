@@ -386,7 +386,7 @@ function createLedgerRouter() {
           [
             'Date',
             'Worker Name',
-            'Warp / Production Details',
+            'Calculation',
             'Given to Loom (m)',
             'Cloth Received from Worker (m)',
             'Remaining Warp Balance (m)',
@@ -468,6 +468,14 @@ function createLedgerRouter() {
     const entryDate = String(body.entry_date || '').trim();
     const type = String(body.type || '').trim();
     const qty = parseFloat(body.quantity);
+    const calcDetails = body.details !== undefined && body.details !== null ? String(body.details).trim() : '';
+
+    if (calcDetails && !/^[0-9+\-*/.]+$/.test(calcDetails)) {
+      return res.status(422).json({
+        success: false,
+        message: 'Calculation field only allows numbers and + - * / operators.',
+      });
+    }
 
     if (!entryDate || !['in', 'out'].includes(type) || Number.isNaN(qty) || qty < 0.001) {
       return res.status(422).json({ success: false, message: 'Invalid loom entry fields.' });
@@ -483,7 +491,7 @@ function createLedgerRouter() {
         workerId,
         entryDate,
         type,
-        body.details || null,
+        calcDetails || null,
         type === 'in' ? qty : 0,
         type === 'out' ? qty : 0,
         body.notes || null,
@@ -504,6 +512,14 @@ function createLedgerRouter() {
     const entryDate = String(body.entry_date || '').trim();
     const type = String(body.type || '').trim();
     const qty = parseFloat(body.quantity);
+    const calcDetails = body.details !== undefined && body.details !== null ? String(body.details).trim() : '';
+
+    if (calcDetails && !/^[0-9+\-*/.]+$/.test(calcDetails)) {
+      return res.status(422).json({
+        success: false,
+        message: 'Calculation field only allows numbers and + - * / operators.',
+      });
+    }
 
     if (!entryDate || !['in', 'out'].includes(type) || Number.isNaN(qty) || qty < 0.001) {
       return res.status(422).json({ success: false, message: 'Invalid loom entry fields.' });
@@ -516,7 +532,7 @@ function createLedgerRouter() {
         workerId,
         entryDate,
         type,
-        body.details || null,
+        calcDetails || null,
         type === 'in' ? qty : 0,
         type === 'out' ? qty : 0,
         body.notes || null,

@@ -53,7 +53,7 @@
             <form id="signInForm" class="stack <%= require_otp ? 'hidden' : '' %>" action="/api/signin" method="POST">
                 <label>
                     <span>Email Address</span>
-                    <input type="email" id="signInEmail" name="email" value="<%= oldEmail || '' %>" required placeholder="you@company.com">
+                    <input type="email" id="signInEmail" name="email" value="<%= oldEmail || '' %>" required>
                 </label>
                 <label>
                     <div style="display: flex; justify-content: space-between; align-items: center;">
@@ -61,7 +61,7 @@
                         <button type="button" id="forgotPassBtn" class="btn ghost" style="padding: 0; font-size: 0.8rem; color: #6366f1; text-decoration: underline;">Forgot Password?</button>
                     </div>
                     <div style="position: relative; display: flex; align-items: center;">
-                        <input type="password" id="signInPassword" name="password" required placeholder="Enter your password" style="padding-right: 44px; width: 100%;">
+                        <input type="password" id="signInPassword" name="password" required style="padding-right: 44px; width: 100%;">
                         <button type="button" id="togglePasswordBtn" title="Show/Hide Password" style="position: absolute; right: 10px; background: none; border: none; cursor: pointer; color: #64748b; padding: 4px; display: flex; align-items: center; justify-content: center; outline: none;">
                             <span class="material-symbols-outlined" id="togglePasswordIcon" style="font-size: 20px;">visibility</span>
                         </button>
@@ -83,7 +83,7 @@
 
                 <label>
                     <span>6-Digit Verification Code</span>
-                    <input type="text" id="otpCode" required maxlength="6" inputmode="numeric" placeholder="123456" style="text-align: center; font-size: 1.3rem; letter-spacing: 0.25em; font-weight: 700;">
+                    <input type="text" id="otpCode" required maxlength="6" inputmode="numeric" style="text-align: center; font-size: 1.3rem; letter-spacing: 0.25em; font-weight: 700;">
                 </label>
 
                 <button id="verifyOtpBtn" class="btn primary" type="submit" style="width: 100%; padding: 13px;">Verify &amp; Sign In</button>
@@ -100,7 +100,7 @@
 
                 <label>
                     <span>Email Address</span>
-                    <input type="email" id="forgotEmail" required placeholder="you@example.com">
+                    <input type="email" id="forgotEmail" required>
                 </label>
 
                 <button class="btn primary" type="submit" style="width: 100%; padding: 13px;">Send Reset Link</button>
