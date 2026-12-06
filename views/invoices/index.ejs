@@ -32,39 +32,44 @@
         <table>
             <thead>
                 <tr>
-                    <th>Invoice No</th>
-                    <th>Date</th>
+                    <th class="cell-nowrap">Invoice No</th>
+                    <th class="cell-nowrap">Date</th>
                     <th>Customer</th>
-                    <th>Supply Type</th>
-                    <th>Grand Total</th>
-                    <th>Paid</th>
-                    <th>Status</th>
-                    <th>Actions</th>
+                    <th class="cell-nowrap">Supply Type</th>
+                    <th class="cell-nowrap">Grand Total</th>
+                    <th class="cell-nowrap">Paid</th>
+                    <th class="cell-nowrap">Remaining Balance</th>
+                    <th class="cell-nowrap">Status</th>
+                    <th class="cell-nowrap">Actions</th>
                 </tr>
             </thead>
             <tbody>
                 <% if (invoices.data.length > 0) { %>
                     <% invoices.data.forEach(function(inv) { %>
                     <tr>
-                        <td><strong><%= inv.invoice_number %></strong></td>
-                        <td><%= formatDateDMY(inv.invoice_date) %></td>
-                        <td>
+                        <td class="cell-nowrap"><strong><%= inv.invoice_number %></strong></td>
+                        <td class="cell-nowrap"><%= formatDateDMY(inv.invoice_date) %></td>
+                        <td class="cell-wrap">
                             <div><strong><%= inv.customer_name %></strong></div>
-                            <small style="color: var(--muted);"><%= inv.customer_phone || '' %></small>
+                            <% if (inv.customer_phone) { %><small style="color: var(--muted);"><%= inv.customer_phone %></small><% } %>
                         </td>
-                        <td><span class="badge secondary"><%= String(inv.supply_type || '').toUpperCase() %></span></td>
-                        <td>₹<%= numberFormat(inv.grand_total, 2) %></td>
-                        <td>₹<%= numberFormat(inv.paid_amount, 2) %></td>
-                        <td><span class="badge <%= inv.status %>"><%= inv.status %></span></td>
-                        <td style="display: flex; gap: 8px;">
-                            <a href="/invoices/<%= inv.id %>/print" target="_blank" class="btn secondary" style="padding: 4px 10px; font-size: 0.8rem;">Print</a>
-                            <button onclick="deleteInvoice(<%= inv.id %>)" class="btn danger" type="button" style="padding: 4px 10px; font-size: 0.8rem;">Delete</button>
+                        <td class="cell-nowrap"><span class="badge secondary"><%= String(inv.supply_type || '').toUpperCase() %></span></td>
+                        <td class="cell-nowrap">₹<%= numberFormat(inv.grand_total, 2) %></td>
+                        <td class="cell-nowrap">₹<%= numberFormat(inv.paid_amount, 2) %></td>
+                        <% const remBal = inv.remaining_balance !== undefined ? inv.remaining_balance : Math.max(0, (Number(inv.grand_total) || 0) - (Number(inv.paid_amount) || 0)); %>
+                        <td class="cell-nowrap" style="font-weight: 700; color: <%= remBal > 0 ? '#dc2626' : '#16a34a' %>;">₹<%= numberFormat(remBal, 2) %></td>
+                        <td class="cell-nowrap"><span class="badge <%= inv.status %>"><%= inv.status %></span></td>
+                        <td class="cell-nowrap">
+                            <div class="table-actions">
+                                <a href="/invoices/<%= inv.id %>/print" target="_blank" class="btn secondary" style="padding: 4px 10px; font-size: 0.8rem;">Print</a>
+                                <button onclick="deleteInvoice(<%= inv.id %>)" class="btn danger" type="button" style="padding: 4px 10px; font-size: 0.8rem;">Delete</button>
+                            </div>
                         </td>
                     </tr>
                     <% }); %>
                 <% } else { %>
                 <tr>
-                    <td colspan="8" style="text-align: center; color: var(--muted); padding: 24px;">No invoices found.</td>
+                    <td colspan="9" style="text-align: center; color: var(--muted); padding: 24px;">No invoices found.</td>
                 </tr>
                 <% } %>
             </tbody>

@@ -31,7 +31,7 @@
                 <% if (products.length > 0) { %>
                     <% products.forEach(function(p) { %>
                     <tr>
-                        <td><strong><%= p.name %></strong></td>
+                        <td class="cell-wrap"><strong><%= p.name %></strong></td>
                         <td><%= p.hsn_code || '-' %></td>
                         <td><span class="badge secondary"><%= p.unit %></span></td>
                         <td>₹<%= numberFormat(p.price, 2) %></td>
@@ -41,9 +41,11 @@
                                 <%= p.stock %> <%= p.unit %>
                             </strong>
                         </td>
-                        <td style="display: flex; gap: 8px;">
-                            <button onclick='editProduct(<%- JSON.stringify(p) %>)' class="btn secondary" style="padding: 4px 10px; font-size: 0.8rem;">Edit</button>
-                            <button onclick="deleteProduct(<%= p.id %>)" class="btn danger" style="padding: 4px 10px; font-size: 0.8rem;">Delete</button>
+                        <td class="cell-nowrap">
+                            <div class="table-actions">
+                                <button onclick='editProduct(<%- JSON.stringify(p) %>)' class="btn secondary" style="padding: 4px 10px; font-size: 0.8rem;">Edit</button>
+                                <button onclick="deleteProduct(<%= p.id %>)" class="btn danger" style="padding: 4px 10px; font-size: 0.8rem;">Delete</button>
+                            </div>
                         </td>
                     </tr>
                     <% }); %>

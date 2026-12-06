@@ -28,9 +28,11 @@
                         <td><%= st.driver_name || '-' %></td>
                         <td><%= st.vehicle_number || '-' %></td>
                         <td><span class="badge secondary"><%= st.items.length %> Invoices</span></td>
-                        <td style="display: flex; gap: 8px;">
-                            <a href="/delivery-sheets/<%= st.id %>/print" target="_blank" class="btn secondary" style="padding: 4px 10px; font-size: 0.8rem;">Print Sheet</a>
-                            <button onclick="deleteSheet(<%= st.id %>)" class="btn danger" type="button" style="padding: 4px 10px; font-size: 0.8rem;">Delete</button>
+                        <td class="cell-nowrap">
+                            <div class="table-actions">
+                                <a href="/delivery-sheets/<%= st.id %>/print" target="_blank" class="btn secondary" style="padding: 4px 10px; font-size: 0.8rem;">Print Sheet</a>
+                                <button onclick="deleteSheet(<%= st.id %>)" class="btn danger" type="button" style="padding: 4px 10px; font-size: 0.8rem;">Delete</button>
+                            </div>
                         </td>
                     </tr>
                     <% }); %>

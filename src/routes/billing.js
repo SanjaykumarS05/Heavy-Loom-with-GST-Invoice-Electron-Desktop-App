@@ -460,6 +460,7 @@ function createBillingRouter() {
     );
 
     for (const inv of rows) {
+      inv.remaining_balance = round2(Math.max(0, (Number(inv.grand_total) || 0) - (Number(inv.paid_amount) || 0)));
       inv.items = db.all('SELECT * FROM invoice_items WHERE invoice_id = ?', [inv.id]);
       inv.customer = inv.customer_id
         ? db.get('SELECT * FROM customers WHERE id = ?', [inv.customer_id])

@@ -31,8 +31,8 @@
                 <% if (customers.length > 0) { %>
                     <% customers.forEach(function(c) { %>
                     <tr>
-                        <td><strong><%= c.name %></strong></td>
-                        <td><%= c.phone || '-' %></td>
+                        <td class="cell-wrap"><strong><%= c.name %></strong></td>
+                        <td class="cell-nowrap"><%= c.phone || '-' %></td>
                         <td><%= c.email || '-' %></td>
                         <td><%= c.gstin || '-' %></td>
                         <td><%= c.state ? ((c.state_code || '') + ' - ' + c.state) : '-' %></td>
@@ -41,9 +41,11 @@
                                 ₹<%= numberFormat(c.balance, 2) %>
                             </strong>
                         </td>
-                        <td style="display: flex; gap: 8px;">
-                            <button onclick='editCustomer(<%- JSON.stringify(c) %>)' class="btn secondary" style="padding: 4px 10px; font-size: 0.8rem;">Edit</button>
-                            <button onclick="deleteCustomer(<%= c.id %>)" class="btn danger" style="padding: 4px 10px; font-size: 0.8rem;">Delete</button>
+                        <td class="cell-nowrap">
+                            <div class="table-actions">
+                                <button onclick='editCustomer(<%- JSON.stringify(c) %>)' class="btn secondary" style="padding: 4px 10px; font-size: 0.8rem;">Edit</button>
+                                <button onclick="deleteCustomer(<%= c.id %>)" class="btn danger" style="padding: 4px 10px; font-size: 0.8rem;">Delete</button>
+                            </div>
                         </td>
                     </tr>
                     <% }); %>
