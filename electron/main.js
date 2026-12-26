@@ -1,8 +1,14 @@
 const { app, BrowserWindow, Menu, ipcMain, dialog, shell } = require('electron');
 const fs = require('fs');
 const path = require('path');
-const { initDatabase } = require('../src/db');
+const { initDatabase, initDeferredSessionDb } = require('../src/db');
 const { startServer } = require('../src/server');
+const {
+  computeInstallFingerprint,
+  checkInstallSetupRequired,
+  initSetupContext,
+  markSetupCompleted,
+} = require('../src/installState');
 
 let mainWindow = null;
 let httpServer = null;
@@ -132,15 +138,42 @@ if (!gotTheLock) {
     });
 
     const dbPath = path.join(userDataDir, 'gst_billing.sqlite');
-    await initDatabase(dbPath);
+    const fingerprint = computeInstallFingerprint({
+      isPackaged: app.isPackaged,
+      execPath: process.execPath,
+      appPath: app.getAppPath(),
+      appVersion: app.getVersion(),
+      portableExecutableFile: process.env.PORTABLE_EXECUTABLE_FILE || '',
+    });
+    const setupCheck = checkInstallSetupRequired(userDataDir, dbPath, fingerprint, backupDir);
+    initSetupContext({
+      userDataDir,
+      dbPath,
+      fingerprint,
+      required: setupCheck.required,
+      reason: setupCheck.reason,
+    });
+
+    if (setupCheck.required) {
+      await initDeferredSessionDb(dbPath);
+    } else {
+      await initDatabase(dbPath);
+      if (setupCheck.autoInitFresh) {
+        markSetupCompleted('auto_first_install');
+      }
+    }
+
     const serverInfo = await startServer(0);
     httpServer = serverInfo.server;
-    console.log(`GST Billing Desktop started at ${serverInfo.url} | DB: ${dbPath} | Backups: ${backupDir}`);
-    createWindow(serverInfo.url);
+    const initialUrl = setupCheck.required ? `${serverInfo.url}/setup` : serverInfo.url;
+    console.log(
+      `GST Billing Desktop started at ${initialUrl} | DB: ${dbPath} | Backups: ${backupDir} | SetupRequired: ${setupCheck.required} (${setupCheck.reason || 'none'})`
+    );
+    createWindow(initialUrl);
 
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) {
-        createWindow(serverInfo.url);
+        createWindow(initialUrl);
       }
     });
   });

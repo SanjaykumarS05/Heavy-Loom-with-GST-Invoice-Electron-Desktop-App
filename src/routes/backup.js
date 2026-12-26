@@ -69,6 +69,33 @@ function enforceBackupRetention(backupDir, maxKeep = MAX_LOCAL_BACKUPS) {
   };
 }
 
+function resolveBackupBuffer(body = {}) {
+  if (body.localFileName) {
+    const safeName = path.basename(String(body.localFileName));
+    const backupDir = getBackupDir();
+    const candidatePath = path.join(backupDir, safeName);
+    if (!fs.existsSync(candidatePath)) {
+      const err = new Error(`Local backup file "${safeName}" was not found.`);
+      err.statusCode = 404;
+      throw err;
+    }
+    return {
+      buffer: fs.readFileSync(candidatePath),
+      sourceName: safeName,
+    };
+  }
+  if (body.fileBase64) {
+    const rawB64 = String(body.fileBase64).replace(/^data:[^;]+;base64,/, '');
+    return {
+      buffer: Buffer.from(rawB64, 'base64'),
+      sourceName: path.basename(String(body.fileName || 'uploaded_backup.sqlite')),
+    };
+  }
+  const err = new Error('Please select a .sqlite database backup file to restore.');
+  err.statusCode = 422;
+  throw err;
+}
+
 function createBackupRouter() {
   const router = express.Router();
 
@@ -184,33 +211,7 @@ function createBackupRouter() {
 
   router.post('/api/backup/restore', async (req, res) => {
     try {
-      const body = req.body || {};
-      let buffer = null;
-      let sourceName = '';
-
-      if (body.localFileName) {
-        const safeName = path.basename(String(body.localFileName));
-        const backupDir = getBackupDir();
-        const candidatePath = path.join(backupDir, safeName);
-        if (!fs.existsSync(candidatePath)) {
-          return res.status(404).json({
-            success: false,
-            message: `Local backup file "${safeName}" was not found.`,
-          });
-        }
-        buffer = fs.readFileSync(candidatePath);
-        sourceName = safeName;
-      } else if (body.fileBase64) {
-        const rawB64 = String(body.fileBase64).replace(/^data:[^;]+;base64,/, '');
-        buffer = Buffer.from(rawB64, 'base64');
-        sourceName = path.basename(String(body.fileName || 'uploaded_backup.sqlite'));
-      } else {
-        return res.status(422).json({
-          success: false,
-          message: 'Please select a .sqlite database backup file to restore.',
-        });
-      }
-
+      const { buffer, sourceName } = resolveBackupBuffer(req.body || {});
       const result = db.restoreFromBuffer(buffer);
 
       if (result.primaryUser && req.session) {
@@ -228,7 +229,7 @@ function createBackupRouter() {
       });
     } catch (err) {
       console.error('Restore error:', err);
-      return res.status(422).json({
+      return res.status(err.statusCode || 422).json({
         success: false,
         message: err.message || 'Failed to restore database.',
       });
@@ -242,4 +243,5 @@ module.exports = createBackupRouter;
 module.exports.getBackupDir = getBackupDir;
 module.exports.listLocalBackups = listLocalBackups;
 module.exports.enforceBackupRetention = enforceBackupRetention;
+module.exports.resolveBackupBuffer = resolveBackupBuffer;
 module.exports.MAX_LOCAL_BACKUPS = MAX_LOCAL_BACKUPS;

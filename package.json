@@ -34,7 +34,8 @@
     "nsis": {
       "installerIcon": "electron/icon.ico",
       "uninstallerIcon": "electron/icon.ico",
-      "installerHeaderIcon": "electron/icon.ico"
+      "installerHeaderIcon": "electron/icon.ico",
+      "include": "electron/installer.nsh"
     },
     "asar": true
   },

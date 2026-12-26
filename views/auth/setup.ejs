@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="<%= csrfToken %>">
+    <title>GST Billing Application - Installation Setup</title>
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+
+    <link rel="stylesheet" href="/vendor/fonts/outfit/400.css">
+    <link rel="stylesheet" href="/vendor/fonts/outfit/500.css">
+    <link rel="stylesheet" href="/vendor/fonts/outfit/600.css">
+    <link rel="stylesheet" href="/vendor/fonts/outfit/700.css">
+    <link rel="stylesheet" href="/vendor/fonts/outfit/800.css">
+    <link rel="stylesheet" href="/vendor/fonts/plus-jakarta-sans/400.css">
+    <link rel="stylesheet" href="/vendor/fonts/plus-jakarta-sans/500.css">
+    <link rel="stylesheet" href="/vendor/fonts/plus-jakarta-sans/600.css">
+    <link rel="stylesheet" href="/vendor/fonts/plus-jakarta-sans/700.css">
+    <link rel="stylesheet" href="/vendor/fonts/plus-jakarta-sans/800.css">
+    <link rel="stylesheet" href="/vendor/material-symbols/outlined.css">
+    <link rel="stylesheet" href="/css/style.css">
+    <script>window.APP_URL = "";</script>
+    <style>
+        .setup-modal-card {
+            width: min(680px, 100%);
+            padding: 36px;
+            max-height: 92vh;
+            overflow-y: auto;
+        }
+        .setup-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px;
+            margin-top: 24px;
+        }
+        @media (max-width: 640px) {
+            .setup-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        .setup-option-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            padding: 26px 20px;
+            border-radius: 16px;
+            border: 2px solid #e2e8f0;
+            background: #f8fafc;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            outline: none;
+            font-family: inherit;
+        }
+        .setup-option-card:hover:not(:disabled) {
+            transform: translateY(-3px);
+            box-shadow: 0 14px 28px -10px rgba(79, 70, 229, 0.22);
+        }
+        .setup-option-card.backup-card:hover:not(:disabled) {
+            border-color: #6366f1;
+            background: #eef2ff;
+        }
+        .setup-option-card.newapp-card:hover:not(:disabled) {
+            border-color: #059669;
+            background: #ecfdf5;
+        }
+        .setup-option-card:disabled {
+            opacity: 0.65;
+            cursor: wait;
+        }
+        .setup-icon-circle {
+            width: 72px;
+            height: 72px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 16px;
+        }
+        .setup-icon-circle.backup-icon {
+            background: linear-gradient(135deg, #6366f1 0%, #4338ca 100%);
+            color: #ffffff;
+            box-shadow: 0 10px 20px -6px rgba(99, 102, 241, 0.45);
+        }
+        .setup-icon-circle.newapp-icon {
+            background: linear-gradient(135deg, #10b981 0%, #047857 100%);
+            color: #ffffff;
+            box-shadow: 0 10px 20px -6px rgba(16, 185, 129, 0.45);
+        }
+        .setup-option-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.2rem;
+            font-weight: 800;
+            color: #0f172a;
+            margin: 0 0 8px;
+        }
+        .setup-option-desc {
+            font-size: 0.86rem;
+            color: #475569;
+            line-height: 1.45;
+            margin: 0 0 12px;
+        }
+        .setup-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+        .setup-pill.info {
+            background: #e0e7ff;
+            color: #3730a3;
+        }
+        .setup-pill.success {
+            background: #dcfce7;
+            color: #166534;
+        }
+        .setup-pill.warn {
+            background: #fef3c7;
+            color: #92400e;
+        }
+        .backup-list-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 14px;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            background: #f8fafc;
+            margin-bottom: 8px;
+        }
+    </style>
+</head>
+<body class="auth-wrapper">
+    <div class="auth-container">
+        <div class="auth-hero">
+            <div style="display: flex; gap: 14px; margin-bottom: 24px;">
+                <span class="material-symbols-outlined" style="font-size: 40px; background: rgba(255,255,255,0.2); padding: 10px; border-radius: 12px;">receipt_long</span>
+                <span class="material-symbols-outlined" style="font-size: 40px; background: rgba(255,255,255,0.2); padding: 10px; border-radius: 12px;">insights</span>
+                <span class="material-symbols-outlined" style="font-size: 40px; background: rgba(255,255,255,0.2); padding: 10px; border-radius: 12px;">verified</span>
+            </div>
+            <h1>GST Billing Application</h1>
+            <p style="opacity: 0.92; line-height: 1.6; font-size: 1.05rem; margin-bottom: 28px;">
+                Invoicing, payments, and GST tax compliance for your business — all in one powerful platform.
+            </p>
+        </div>
+        <div class="auth-panel" aria-hidden="true" style="pointer-events: none; user-select: none;">
+            <h2 style="font-size: 1.35rem; font-weight: 800; font-family: 'Outfit', sans-serif; color: #0f172a; margin-top: 0; margin-bottom: 20px;">Sign In to Your Account</h2>
+            <div class="stack">
+                <label>
+                    <span>Email Address</span>
+                    <input type="email" disabled placeholder="admin@example.com">
+                </label>
+                <label>
+                    <span>Password</span>
+                    <input type="password" disabled placeholder="••••••••">
+                </label>
+                <button class="btn primary" type="button" disabled style="width: 100%; margin-top: 6px; padding: 13px;">Sign In</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Installation Setup Popup Modal -->
+    <div class="modal-backdrop" id="installSetupModal">
+        <div class="modal-card setup-modal-card">
+            <!-- View 1: Primary Two-Icon Choice -->
+            <div id="choiceView">
+                <div style="text-align: center;">
+                    <div style="display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; border-radius: 14px; background: #eef2ff; color: #4f46e5; margin-bottom: 12px;">
+                        <span class="material-symbols-outlined" style="font-size: 30px;">install_desktop</span>
+                    </div>
+                    <h2 style="font-family: 'Outfit', sans-serif; font-size: 1.5rem; font-weight: 800; color: #0f172a; margin: 0 0 6px;">
+                        Application Setup
+                    </h2>
+                    <p style="font-size: 0.92rem; color: #64748b; margin: 0;">
+                        Choose whether to restore your previous database backup or start a fresh application.
+                    </p>
+                </div>
+
+                <div class="setup-grid">
+                    <button type="button" id="fetchBackupCardBtn" class="setup-option-card backup-card">
+                        <div class="setup-icon-circle backup-icon">
+                            <span class="material-symbols-outlined" style="font-size: 38px;">cloud_download</span>
+                        </div>
+                        <h3 class="setup-option-title">Fetch Backup</h3>
+                        <% if (oldDbInfo && oldDbInfo.exists && oldDbInfo.valid) { %>
+                            <p class="setup-option-desc">
+                                Use your old database tables from the previous installation.
+                            </p>
+                            <span class="setup-pill success">
+                                <span class="material-symbols-outlined" style="font-size: 15px;">database</span>
+                                <%= oldDbInfo.businessName || 'Old DB Found' %> (<%= oldDbInfo.counts.invoices %> Invoices)
+                            </span>
+                        <% } else if (localBackups && localBackups.length > 0) { %>
+                            <p class="setup-option-desc">
+                                Restore your saved database from local backups or select a <code>.sqlite</code> file.
+                            </p>
+                            <span class="setup-pill info">
+                                <span class="material-symbols-outlined" style="font-size: 15px;">folder_zip</span>
+                                <%= localBackups.length %> Backup File<%= localBackups.length > 1 ? 's' : '' %> Found
+                            </span>
+                        <% } else { %>
+                            <p class="setup-option-desc">
+                                Select and restore a saved <code>.sqlite</code> database backup file.
+                            </p>
+                            <span class="setup-pill info">
+                                <span class="material-symbols-outlined" style="font-size: 15px;">upload_file</span>
+                                Import .sqlite Backup
+                            </span>
+                        <% } %>
+                    </button>
+
+                    <button type="button" id="newAppCardBtn" class="setup-option-card newapp-card">
+                        <div class="setup-icon-circle newapp-icon">
+                            <span class="material-symbols-outlined" style="font-size: 38px;">add_business</span>
+                        </div>
+                        <h3 class="setup-option-title">New Application</h3>
+                        <% if (oldDbInfo && oldDbInfo.exists) { %>
+                            <p class="setup-option-desc">
+                                Delete the old database tables and start with a brand new empty database.
+                            </p>
+                            <span class="setup-pill warn">
+                                <span class="material-symbols-outlined" style="font-size: 15px;">delete_sweep</span>
+                                Removes Old Database
+                            </span>
+                        <% } else { %>
+                            <p class="setup-option-desc">
+                                Initialize a brand new database and start fresh from scratch.
+                            </p>
+                            <span class="setup-pill success">
+                                <span class="material-symbols-outlined" style="font-size: 15px;">auto_awesome</span>
+                                Fresh Setup
+                            </span>
+                        <% } %>
+                    </button>
+                </div>
+
+                <% if (oldDbInfo && oldDbInfo.exists && oldDbInfo.valid) { %>
+                <div style="text-align: center; margin-top: 18px;">
+                    <button type="button" id="openBackupPickerLink" class="btn ghost" style="font-size: 0.85rem; color: #4f46e5; text-decoration: underline;">
+                        Or choose a different .sqlite backup file instead
+                    </button>
+                </div>
+                <% } %>
+            </div>
+
+            <!-- View 2: Select / Browse Backup File -->
+            <div id="backupPickerView" class="hidden">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                    <div>
+                        <h3 style="font-family: 'Outfit', sans-serif; font-size: 1.25rem; font-weight: 800; margin: 0 0 4px;">
+                            Select Database Backup
+                        </h3>
+                        <p style="font-size: 0.85rem; color: #64748b; margin: 0;">
+                            Restore from your saved backups or pick any <code>.sqlite</code> file.
+                        </p>
+                    </div>
+                    <button type="button" id="backFromPickerBtn" class="btn secondary" style="padding: 8px 14px;">
+                        <span class="material-symbols-outlined" style="font-size: 18px;">arrow_back</span>
+                        Back
+                    </button>
+                </div>
+
+                <% if (localBackups && localBackups.length > 0) { %>
+                <div style="margin-bottom: 18px;">
+                    <div style="font-size: 0.8rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 8px;">
+                        Saved Backups in Documents (<%= localBackups.length %>)
+                    </div>
+                    <div style="max-height: 190px; overflow-y: auto;">
+                        <% localBackups.forEach(function(b, idx) { %>
+                        <div class="backup-list-item">
+                            <div style="min-width: 0;">
+                                <div style="font-weight: 700; font-size: 0.86rem; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                                    <%= b.name %>
+                                    <% if (idx === 0) { %>
+                                        <span class="setup-pill success" style="margin-left: 6px; padding: 2px 8px;">Latest</span>
+                                    <% } %>
+                                </div>
+                                <div style="font-size: 0.76rem; color: #64748b;">
+                                    <%= b.createdAt %> &bull; <%= (b.size / 1024).toFixed(1) %> KB
+                                </div>
+                            </div>
+                            <button type="button" class="btn primary local-backup-btn" data-filename="<%= b.name %>" style="padding: 7px 14px; font-size: 0.82rem; flex-shrink: 0;">
+                                Use Backup
+                            </button>
+                        </div>
+                        <% }); %>
+                    </div>
+                </div>
+                <% } %>
+
+                <div style="border: 2px dashed #cbd5e1; border-radius: 12px; background: #f8fafc; padding: 22px; text-align: center; margin-bottom: 16px;">
+                    <span class="material-symbols-outlined" style="font-size: 36px; color: #6366f1; margin-bottom: 6px;">folder_open</span>
+                    <div style="font-weight: 700; font-size: 0.95rem; margin-bottom: 4px;">Browse Backup File (.sqlite)</div>
+                    <p style="font-size: 0.8rem; color: #64748b; margin: 0 0 12px;">Folder: <code><%= backupDir %></code></p>
+                    <button type="button" id="browseSetupFileBtn" class="btn secondary">
+                        <span class="material-symbols-outlined" style="font-size: 18px;">upload_file</span>
+                        Select .sqlite File
+                    </button>
+                    <input type="file" id="setupFileInput" accept=".sqlite,.db" class="hidden">
+                </div>
+
+                <div id="pickedFileBox" class="hidden" style="background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+                    <div>
+                        <strong id="pickedFileName" style="display: block; font-size: 0.9rem;"></strong>
+                        <span id="pickedFileSize" style="font-size: 0.78rem; color: #475569;"></span>
+                    </div>
+                    <button type="button" id="confirmPickedFileBtn" class="btn primary" style="padding: 8px 16px;">
+                        Restore &amp; Start
+                    </button>
+                </div>
+            </div>
+
+            <!-- View 3: Confirm Deleting Old Database for New Application -->
+            <div id="confirmNewAppView" class="hidden">
+                <div style="text-align: center; margin-bottom: 18px;">
+                    <div style="display: inline-flex; align-items: center; justify-content: center; width: 60px; height: 60px; border-radius: 16px; background: #fee2e2; color: #dc2626; margin-bottom: 12px;">
+                        <span class="material-symbols-outlined" style="font-size: 34px;">delete_forever</span>
+                    </div>
+                    <h3 style="font-family: 'Outfit', sans-serif; font-size: 1.3rem; font-weight: 800; color: #0f172a; margin: 0 0 8px;">
+                        Delete Old Database &amp; Start Fresh?
+                    </h3>
+                    <p style="font-size: 0.9rem; color: #475569; margin: 0; line-height: 1.5;">
+                        Starting a <strong>New Application</strong> will permanently delete the existing old database tables and create a clean new database.
+                    </p>
+                </div>
+
+                <% if (oldDbInfo && oldDbInfo.exists) { %>
+                <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; padding: 14px 16px; margin-bottom: 20px; font-size: 0.85rem; color: #7f1d1d;">
+                    <div><strong>Old Database:</strong> <%= oldDbInfo.businessName || 'GST Billing Database' %> (<%= (oldDbInfo.size / 1024).toFixed(1) %> KB)</div>
+                    <% if (oldDbInfo.valid) { %>
+                    <div style="margin-top: 4px;">
+                        Contains <strong><%= oldDbInfo.counts.invoices %></strong> invoices,
+                        <strong><%= oldDbInfo.counts.customers %></strong> customers,
+                        <strong><%= oldDbInfo.counts.products %></strong> products,
+                        <strong><%= oldDbInfo.counts.workers %></strong> workers.
+                    </div>
+                    <% } %>
+                </div>
+                <% } %>
+
+                <div style="display: flex; justify-content: flex-end; gap: 12px;">
+                    <button type="button" id="backFromNewAppBtn" class="btn secondary">Back</button>
+                    <button type="button" id="confirmNewAppBtn" class="btn primary" style="background: #dc2626;">
+                        <span class="material-symbols-outlined" style="font-size: 18px;">delete_sweep</span>
+                        <span>Yes, Delete Old DB &amp; Start New</span>
+                    </button>
+                </div>
+            </div>
+
+            <div id="setupAlert" class="hidden" style="margin-top: 16px; padding: 12px 16px; border-radius: 8px; font-size: 0.88rem; font-weight: 600;"></div>
+        </div>
+    </div>
+
+    <script src="/js/app.js"></script>
+    <script>
+        const hasValidOldDb = <%= (oldDbInfo && oldDbInfo.exists && oldDbInfo.valid) ? 'true' : 'false' %>;
+        const hasAnyOldDb = <%= (oldDbInfo && oldDbInfo.exists) ? 'true' : 'false' %>;
+
+        const choiceView = document.getElementById('choiceView');
+        const backupPickerView = document.getElementById('backupPickerView');
+        const confirmNewAppView = document.getElementById('confirmNewAppView');
+        const setupAlert = document.getElementById('setupAlert');
+
+        let pickedBackupPayload = null;
+
+        function showSetupAlert(msg, isSuccess = false) {
+            setupAlert.classList.remove('hidden');
+            setupAlert.style.background = isSuccess ? '#dcfce7' : '#fee2e2';
+            setupAlert.style.color = isSuccess ? '#15803d' : '#b91c1c';
+            setupAlert.style.borderLeft = isSuccess ? '4px solid #10b981' : '4px solid #ef4444';
+            setupAlert.textContent = msg;
+        }
+
+        function clearSetupAlert() {
+            setupAlert.classList.add('hidden');
+            setupAlert.textContent = '';
+        }
+
+        function showView(viewEl) {
+            clearSetupAlert();
+            choiceView.classList.add('hidden');
+            backupPickerView.classList.add('hidden');
+            confirmNewAppView.classList.add('hidden');
+            viewEl.classList.remove('hidden');
+        }
+
+        function setBusy(busy) {
+            document.querySelectorAll('.setup-modal-card button').forEach((btn) => {
+                btn.disabled = busy;
+            });
+        }
+
+        async function submitSetupChoice(payload) {
+            setBusy(true);
+            clearSetupAlert();
+            try {
+                const res = await apiFetch('/api/setup/choose', {
+                    method: 'POST',
+                    body: JSON.stringify(payload),
+                });
+                if (res && res.success) {
+                    const msg = res.message || 'Database ready! Please sign in.';
+                    try {
+                        sessionStorage.setItem('gst_pending_toast', JSON.stringify({ message: msg, type: 'success' }));
+                    } catch (_) {}
+                    showSetupAlert(msg, true);
+                    setTimeout(() => {
+                        window.location.href = res.redirect || '/login';
+                    }, 450);
+                    return;
+                }
+            } catch (err) {
+                showSetupAlert(err.message || 'Failed to complete setup.', false);
+                setBusy(false);
+            }
+        }
+
+        document.getElementById('fetchBackupCardBtn').addEventListener('click', () => {
+            if (hasValidOldDb) {
+                submitSetupChoice({ action: 'use-existing-db' });
+            } else {
+                showView(backupPickerView);
+            }
+        });
+
+        const openBackupPickerLink = document.getElementById('openBackupPickerLink');
+        if (openBackupPickerLink) {
+            openBackupPickerLink.addEventListener('click', () => showView(backupPickerView));
+        }
+
+        document.getElementById('newAppCardBtn').addEventListener('click', () => {
+            if (hasAnyOldDb) {
+                showView(confirmNewAppView);
+            } else {
+                submitSetupChoice({ action: 'new-application' });
+            }
+        });
+
+        document.getElementById('backFromPickerBtn').addEventListener('click', () => showView(choiceView));
+        document.getElementById('backFromNewAppBtn').addEventListener('click', () => showView(choiceView));
+
+        document.getElementById('confirmNewAppBtn').addEventListener('click', () => {
+            submitSetupChoice({ action: 'new-application' });
+        });
+
+        document.querySelectorAll('.local-backup-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                submitSetupChoice({
+                    action: 'restore-backup',
+                    localFileName: btn.dataset.filename,
+                });
+            });
+        });
+
+        function setPickedBackup(fileName, size, base64) {
+            pickedBackupPayload = { fileName, size, fileBase64: base64 };
+            document.getElementById('pickedFileName').textContent = fileName;
+            document.getElementById('pickedFileSize').textContent = (Number(size || 0) / 1024).toFixed(1) + ' KB';
+            document.getElementById('pickedFileBox').classList.remove('hidden');
+            clearSetupAlert();
+        }
+
+        document.getElementById('browseSetupFileBtn').addEventListener('click', async () => {
+            if (window.desktopApp && typeof window.desktopApp.selectBackupFile === 'function') {
+                try {
+                    const picked = await window.desktopApp.selectBackupFile();
+                    if (picked && !picked.canceled && picked.base64) {
+                        setPickedBackup(picked.fileName, picked.size, picked.base64);
+                    }
+                    return;
+                } catch (err) {
+                    console.error('Native backup picker error:', err);
+                }
+            }
+            document.getElementById('setupFileInput').click();
+        });
+
+        document.getElementById('setupFileInput').addEventListener('change', (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                const raw = String(reader.result || '');
+                const b64 = raw.includes(',') ? raw.split(',')[1] : raw;
+                setPickedBackup(file.name, file.size, b64);
+            };
+            reader.onerror = () => showSetupAlert('Failed to read selected backup file.', false);
+            reader.readAsDataURL(file);
+        });
+
+        document.getElementById('confirmPickedFileBtn').addEventListener('click', () => {
+            if (!pickedBackupPayload) return;
+            submitSetupChoice({
+                action: 'restore-backup',
+                fileName: pickedBackupPayload.fileName,
+                fileBase64: pickedBackupPayload.fileBase64,
+            });
+        });
+    </script>
+</body>
+</html>

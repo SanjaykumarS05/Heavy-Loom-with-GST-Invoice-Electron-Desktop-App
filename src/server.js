@@ -13,6 +13,8 @@ const createAuthRouter = require('./routes/auth');
 const createBillingRouter = require('./routes/billing');
 const createLedgerRouter = require('./routes/ledger');
 const createBackupRouter = require('./routes/backup');
+const createSetupRouter = require('./routes/setup');
+const { isSetupPending } = require('./installState');
 
 class SqliteSessionStore extends session.Store {
   get(sid, callback) {
@@ -124,7 +126,8 @@ function createExpressApp() {
 
   // Attach authenticated user & template helpers
   app.use((req, res, next) => {
-    const userId = req.session && req.session.userId ? req.session.userId : null;
+    const setupPending = isSetupPending();
+    const userId = !setupPending && req.session && req.session.userId ? req.session.userId : null;
     const user = userId ? db.get('SELECT * FROM users WHERE id = ?', [userId]) : null;
     req.authUser = user && user.active && user.is_verified ? user : null;
 
@@ -136,6 +139,22 @@ function createExpressApp() {
     res.locals.appUrl = '';
     res.locals.csrfToken = 'desktop-local-token';
     next();
+  });
+
+  // First-install / Reinstall setup gate
+  app.use(createSetupRouter());
+  app.use((req, res, next) => {
+    if (!isSetupPending()) return next();
+    if (req.path === '/setup' || req.path.startsWith('/api/setup')) return next();
+    if (wantsJson(req) || req.path.startsWith('/api/')) {
+      return res.status(409).json({
+        success: false,
+        setupRequired: true,
+        message: 'Application setup is required before continuing.',
+        redirect: '/setup',
+      });
+    }
+    return res.redirect('/setup');
   });
 
   // Public auth routes
