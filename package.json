@@ -6,8 +6,8 @@
   "scripts": {
     "start": "electron .",
     "dev": "electron . --dev",
-    "build": "electron-builder --win",
-    "build:portable": "electron-builder --win portable"
+    "build": "node scripts/build-win.js",
+    "build:portable": "node scripts/build-win.js --portable"
   },
   "build": {
     "appId": "com.gstbilling.paavu.desktop",
