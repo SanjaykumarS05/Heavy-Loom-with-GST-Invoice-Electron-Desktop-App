@@ -394,36 +394,6 @@ function seedDefaultData() {
         ts,
       ]
     );
-
-    run(
-      `INSERT INTO customers (user_id, name, phone, email, gstin, address, state, state_code, balance, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        adminId,
-        'Sample Customer Pvt Ltd',
-        '9876500000',
-        'customer@example.com',
-        '33BBBBB0000B1Z6',
-        '45 Commercial Road, Chennai',
-        'Tamil Nadu',
-        '33',
-        0.00,
-        ts,
-        ts,
-      ]
-    );
-
-    run(
-      `INSERT INTO products (user_id, name, hsn_code, unit, price, tax_rate, stock, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [adminId, 'Cotton Fabric', '5208', 'Meter', 150.00, 5.00, 500.00, ts, ts]
-    );
-
-    run(
-      `INSERT INTO products (user_id, name, hsn_code, unit, price, tax_rate, stock, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [adminId, 'Polyester Yarn', '5402', 'Kgs', 280.00, 12.00, 250.00, ts, ts]
-    );
   });
 }
 
